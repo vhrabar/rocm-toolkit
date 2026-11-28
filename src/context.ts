@@ -1,8 +1,8 @@
 import {
   PACKAGE_CACHE,
+  TARBALL_CACHE,
   packageKey,
-  tarballKey,
-  type PackageFlow
+  tarballKey
 } from './cache.js'
 import { codenameFor, legacyPackages, listingUrl } from './linux/legacy.js'
 import { packageNames, repoUrl } from './linux/packages.js'
@@ -29,9 +29,10 @@ function safe(fn: () => string): string {
 export function describePlan(plan: Plan): string[] {
   const { inputs, platform, scheme } = plan
   const lines = [`ROCm:     ${inputs.version} (${scheme} flow)`]
-  const cacheLine = (key: () => string, flow?: PackageFlow): string => {
+  /** `used` is false for a flow that never caches; `flow` names it. */
+  const cacheLine = (key: () => string, flow = '', used = true): string => {
     if (!inputs.useCache) return 'Cache:    disabled (use-cache: false)'
-    if (flow && !PACKAGE_CACHE[flow])
+    if (!used)
       return `Cache:    not used for ${flow} installs (slower than downloading)`
     return `Cache:    ${safe(key)}`
   }
@@ -42,8 +43,10 @@ export function describePlan(plan: Plan): string[] {
       `Tarball:  ${safe(() => tarballUrl(inputs.version, windowsFamily(inputs.gfx)))}`
     )
     lines.push(
-      cacheLine(() =>
-        tarballKey('windows', windowsFamily(inputs.gfx), inputs.version)
+      cacheLine(
+        () => tarballKey('windows', windowsFamily(inputs.gfx), inputs.version),
+        'Windows tarball',
+        TARBALL_CACHE.windows
       )
     )
     return lines
@@ -57,8 +60,10 @@ export function describePlan(plan: Plan): string[] {
       `Tarball:  ${safe(() => linuxTarballUrl(inputs.version, linuxFamily(inputs.gfx)))}`
     )
     lines.push(
-      cacheLine(() =>
-        tarballKey('linux', linuxFamily(inputs.gfx), inputs.version)
+      cacheLine(
+        () => tarballKey('linux', linuxFamily(inputs.gfx), inputs.version),
+        'Linux tarball',
+        TARBALL_CACHE.linux
       )
     )
     return lines
@@ -77,7 +82,8 @@ export function describePlan(plan: Plan): string[] {
     lines.push(
       cacheLine(
         () => packageKey(platform.distro, 'legacy', inputs.version, packages),
-        'legacy'
+        'legacy',
+        PACKAGE_CACHE.legacy
       )
     )
   } else {
@@ -100,15 +106,19 @@ export function describePlan(plan: Plan): string[] {
       })}`
     )
     lines.push(
-      cacheLine(() => {
-        if (!pm) throw new Error('no package manager detected')
-        return packageKey(
-          platform.distro,
-          pm,
-          inputs.version,
-          packageNames(inputs.version, inputs.gfx, inputs.components, pm)
-        )
-      }, pm)
+      cacheLine(
+        () => {
+          if (!pm) throw new Error('no package manager detected')
+          return packageKey(
+            platform.distro,
+            pm,
+            inputs.version,
+            packageNames(inputs.version, inputs.gfx, inputs.components, pm)
+          )
+        },
+        pm,
+        pm ? PACKAGE_CACHE[pm] : true
+      )
     )
   }
   return lines

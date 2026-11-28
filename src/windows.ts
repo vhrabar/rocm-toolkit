@@ -2,6 +2,7 @@ import * as core from '@actions/core'
 import * as path from 'node:path'
 import {
   cacheFor,
+  tarballCache,
   tarballKey,
   type Cache,
   type InstallResult
@@ -78,7 +79,7 @@ export async function installWindows(
       join: path.win32.join
     },
     fetcher,
-    cache
+    tarballCache('windows', cache)
   )
   return { root: prefix, cacheHit }
 }

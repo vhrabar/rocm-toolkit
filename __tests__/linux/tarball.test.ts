@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals'
 import { EventEmitter } from 'node:events'
-import { actionsCacheModule } from '../helpers/fake-cache.js'
+import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = { warning: jest.fn(), info: jest.fn() }
 const which = jest.fn<(tool: string, check?: boolean) => Promise<string>>()
@@ -21,6 +21,7 @@ jest.unstable_mockModule('node:child_process', () => ({
 }))
 
 const tarball = await import('../../src/linux/tarball.js')
+const { TARBALL_CACHE } = await import('../../src/cache.js')
 
 const inputs = {
   version: '10.1.0',
@@ -170,6 +171,27 @@ describe('installLinuxTarball', () => {
       tarball.linuxFetcher,
       expect.objectContaining({ enabled: false })
     )
+  })
+
+  it('hands installTarball a disabled cache while TARBALL_CACHE is off', async () => {
+    getuid.mockReturnValue(0)
+    const cache = fakeCache()
+    await tarball.installLinuxTarball(inputs, tarball.linuxFetcher, cache)
+    const used = installTarball.mock.calls.at(-1)?.[2] as { enabled: boolean }
+    expect(used).not.toBe(cache)
+    expect(used.enabled).toBe(false)
+  })
+
+  it('hands installTarball the cache once TARBALL_CACHE is on', async () => {
+    getuid.mockReturnValue(0)
+    const cache = fakeCache()
+    TARBALL_CACHE.linux = true
+    try {
+      await tarball.installLinuxTarball(inputs, tarball.linuxFetcher, cache)
+    } finally {
+      TARBALL_CACHE.linux = false
+    }
+    expect(installTarball.mock.calls.at(-1)?.[2]).toBe(cache)
   })
 
   it('rejects an unsupported GPU target before downloading', async () => {

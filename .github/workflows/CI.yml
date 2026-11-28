@@ -316,16 +316,6 @@ jobs:
       fail-fast: false
       matrix: &cache-matrix
         include:
-          - name: windows-2025 (tarball)
-            runner: windows-2025
-            image: ''
-            gfx: gfx1200
-            compile: true
-          - name: fedora:43 (tarball)
-            runner: ubuntu-24.04
-            image: 'fedora:43'
-            gfx: gfx1200
-            setup: dnf -y install tar zstd
           - name: ubuntu-24.04 (apt)
             runner: ubuntu-24.04
             image: ''
@@ -353,7 +343,7 @@ jobs:
       RUN: uncached
       USE_CACHE: 'false'
       EXPECTED_HIT: 'false'
-      SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}
+      SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}-${{ github.run_attempt }}
     defaults:
       run:
         shell: bash
@@ -407,7 +397,7 @@ jobs:
       RUN: cold
       USE_CACHE: 'true'
       EXPECTED_HIT: 'false'
-      SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}
+      SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}-${{ github.run_attempt }}
     defaults:
       run:
         shell: bash
@@ -428,7 +418,7 @@ jobs:
       RUN: warm
       USE_CACHE: 'true'
       EXPECTED_HIT: 'true'
-      SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}
+      SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}-${{ github.run_attempt }}
     defaults:
       run:
         shell: bash
@@ -462,7 +452,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PREFIX: setup-rocm-v1-${{ github.run_id }}-
+          PREFIX: setup-rocm-v1-${{ github.run_id }}-${{ github.run_attempt }}-
         run: |
           {
             echo "### Cache entries"
@@ -487,7 +477,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PREFIX: setup-rocm-v1-${{ github.run_id }}-
+          PREFIX: setup-rocm-v1-${{ github.run_id }}-${{ github.run_attempt }}-
         run: |
           gh cache list --key "$PREFIX" --limit 100 --json id,key \
             --jq '.[] | "\(.id) \(.key)"' |

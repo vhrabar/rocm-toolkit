@@ -1,4 +1,4 @@
-import { PACKAGE_CACHE, packageKey } from '../src/cache.js'
+import { PACKAGE_CACHE, TARBALL_CACHE, packageKey } from '../src/cache.js'
 import { describePlan, failureMessage } from '../src/context.js'
 import type { Plan } from '../src/main.js'
 
@@ -39,6 +39,22 @@ describe('describePlan', () => {
     ).toBe('Cache:    disabled (use-cache: false)')
   })
 
+  it('shows the tarball key for a tarball flow that caches', () => {
+    TARBALL_CACHE.windows = true
+    try {
+      const windows: Plan = {
+        inputs,
+        platform: { os: 'windows', arch: 'x64', distro: '' },
+        scheme: 'multiarch'
+      }
+      expect(describePlan(windows).at(-1)).toBe(
+        'Cache:    setup-rocm-v1-windows-gfx120X-all-10.1.0'
+      )
+    } finally {
+      TARBALL_CACHE.windows = false
+    }
+  })
+
   it('says when a package flow does not use the cache', () => {
     PACKAGE_CACHE.apt = false
     try {
@@ -76,7 +92,7 @@ describe('describePlan', () => {
       'ROCm:     10.1.0 (multiarch flow)',
       'Platform: windows x64',
       'Tarball:  https://stable.repo.amd.com/rocm/core/tarball/therock-dist-windows-gfx120X-all-10.1.0.tar.gz',
-      'Cache:    setup-rocm-v1-windows-gfx120X-all-10.1.0'
+      'Cache:    not used for Windows tarball installs (slower than downloading)'
     ])
   })
 
@@ -141,7 +157,7 @@ describe('describePlan', () => {
       'ROCm:     10.1.0 (multiarch flow)',
       'Platform: linux x64, no AMD package repo (tarball)',
       'Tarball:  https://stable.repo.amd.com/rocm/core/tarball/therock-dist-linux-gfx120X-all-10.1.0.tar.gz',
-      'Cache:    setup-rocm-v1-linux-gfx120X-all-10.1.0'
+      'Cache:    not used for Linux tarball installs (slower than downloading)'
     ])
   })
 

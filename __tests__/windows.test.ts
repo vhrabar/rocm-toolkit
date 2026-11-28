@@ -28,6 +28,7 @@ jest.unstable_mockModule('@actions/cache', actionsCacheModule)
 jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
 const windows = await import('../src/windows.js')
+const { TARBALL_CACHE } = await import('../src/cache.js')
 
 const PREFIX = 'C:\\rocm\\core-10.1'
 const HIPCC = `${PREFIX}\\bin\\hipcc.exe`
@@ -161,14 +162,38 @@ describe('installWindows', () => {
     const cache = fakeCache({ hit: true })
     process.env['RUNNER_TEMP'] = 'D:\\a\\_temp'
     fsMock.createReadStream.mockReturnValueOnce(Readable.from(['cached']))
-    await expect(
-      windows.installWindows(inputs, fetcher, cache)
-    ).resolves.toEqual({ root: PREFIX, cacheHit: true })
+    TARBALL_CACHE.windows = true
+    try {
+      await expect(
+        windows.installWindows(inputs, fetcher, cache)
+      ).resolves.toEqual({ root: PREFIX, cacheHit: true })
+    } finally {
+      TARBALL_CACHE.windows = false
+    }
     expect(cache.restore).toHaveBeenCalledWith(
       ['D:\\a\\_temp\\therock-dist-windows-gfx120X-all-10.1.0.tar.gz'],
       'setup-rocm-v1-windows-gfx120X-all-10.1.0'
     )
     expect(fetcher.get).not.toHaveBeenCalled()
+  })
+
+  it('does not cache the tarball while TARBALL_CACHE is off', async () => {
+    let extracted = false
+    fsMock.existsSync.mockImplementation((p) => extracted && p === HIPCC)
+    const { fetcher } = fakeFetcher({})
+    fetcher.spawnTar.mockImplementationOnce(() => {
+      extracted = true
+      const stdin = new PassThrough()
+      stdin.resume()
+      return { stdin, done: new Promise<void>((r) => stdin.on('end', r)) }
+    })
+    const cache = fakeCache({ hit: true })
+    await expect(
+      windows.installWindows(inputs, fetcher, cache)
+    ).resolves.toEqual({ root: PREFIX, cacheHit: false })
+    expect(cache.restore).not.toHaveBeenCalled()
+    expect(cache.save).not.toHaveBeenCalled()
+    expect(fetcher.get).toHaveBeenCalled()
   })
 
   it('fails when hipcc.exe is missing after extraction', async () => {
