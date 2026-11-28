@@ -148,6 +148,35 @@ describe('installLegacy', () => {
     fsMock.existsSync.mockReturnValue(true)
   })
 
+  it('reuses an install of the same version without downloading', async () => {
+    // dpkg-query -f '${Status}\t${Version}' for the ROCm packages.
+    execMock.getExecOutput.mockResolvedValue({
+      exitCode: 0,
+      stdout: 'install ok installed\t7.2.4.70204-1'
+    })
+    await expect(legacy.installLegacy(inputs, 'ubuntu2404')).resolves.toEqual({
+      root: '/opt/rocm-7.2.4',
+      cacheHit: true
+    })
+    expect(tc.downloadTool).not.toHaveBeenCalled()
+    expect(execMock.exec).not.toHaveBeenCalled()
+  })
+
+  it('installs when the prefix for this version has no hipcc', async () => {
+    execMock.getExecOutput.mockResolvedValue({
+      exitCode: 0,
+      stdout: 'install ok installed\t7.2.3.70203-1'
+    })
+    // Packages from another 7.2.x are there, but not /opt/rocm-7.2.4.
+    fsMock.existsSync.mockImplementation(
+      (p) => p !== '/opt/rocm-7.2.4/bin/hipcc'
+    )
+    await expect(legacy.installLegacy(inputs, 'ubuntu2404')).rejects.toThrow(
+      /hipcc does not exist/
+    )
+    expect(tc.downloadTool).toHaveBeenCalled()
+  })
+
   it('installs the repo package, then the ROCm packages', async () => {
     const result = await legacy.installLegacy(inputs, 'ubuntu2404')
     expect(result).toEqual({ root: '/opt/rocm-7.2.4', cacheHit: false })

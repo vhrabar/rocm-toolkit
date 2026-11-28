@@ -104,6 +104,8 @@ jobs:
         run: |
           test "${{ steps.rocm.outputs.ROCM_PATH }}" = "${{ steps.again.outputs.ROCM_PATH }}"
           test "${{ steps.rocm.outputs.version }}" = "${{ steps.again.outputs.version }}"
+          # The second run reuses the first install instead of reinstalling.
+          test "${{ steps.again.outputs.cache-hit }}" = true
           hipcc .github/smoke/hello.hip -o hello2 --offload-arch=gfx1200
 
   install-legacy:
@@ -252,6 +254,8 @@ jobs:
         run: |
           test "${{ steps.rocm.outputs.ROCM_PATH }}" = "${{ steps.again.outputs.ROCM_PATH }}"
           test "${{ steps.rocm.outputs.version }}" = "${{ steps.again.outputs.version }}"
+          # The second run reuses the first install instead of reinstalling.
+          test "${{ steps.again.outputs.cache-hit }}" = true
           hipcc .github/smoke/hello.hip -o hello2 --offload-arch=gfx1200
 
   install-windows:

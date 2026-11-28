@@ -28,7 +28,7 @@ jest.unstable_mockModule('@actions/tool-cache', () => tc)
 jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
 const { installMultiArch } = await import('../../src/linux/index.js')
-const { apt, buildSources, isInstalled } =
+const { apt, buildSources, isInstalled, upstreamVersion } =
   await import('../../src/linux/apt.js')
 const { KEY_FINGERPRINT, parseFingerprints } =
   await import('../../src/linux/key.js')
@@ -47,6 +47,17 @@ describe('installPrefix / majorMinor', () => {
     expect(installPrefix('10.1.0')).toBe('/opt/rocm/core-10.1')
     expect(installPrefix('10.2.0')).toBe('/opt/rocm/core-10.2')
     expect(installPrefix('10.0.0')).toBe('/opt/rocm/core-10.0')
+  })
+})
+
+describe('upstreamVersion', () => {
+  it.each([
+    ['10.1.0-3', '10.1.0'],
+    ['1:10.1.0-3', '10.1.0'],
+    ['2.40-1ubuntu1-2', '2.40-1ubuntu1'],
+    ['10.1.0', '10.1.0']
+  ])('%s -> %s', (deb, upstream) => {
+    expect(upstreamVersion(deb)).toBe(upstream)
   })
 })
 
@@ -260,6 +271,69 @@ describe('installMultiArch', () => {
     await expect(installMultiArch(inputs, 'ubuntu2404', apt)).rejects.toThrow(
       /bin\/hipcc does not exist/
     )
+  })
+
+  describe('on a runner where ROCm is already installed', () => {
+    /** What dpkg-query reports for ${Status}\t${Version}, per package. */
+    let installed: Record<string, string>
+
+    beforeEach(() => {
+      installed = { 'amdrocm-core-dev10.1-gfx1200': '10.1.0-3' }
+      execMock.getExecOutput.mockImplementation(async (cmd, args = []) => {
+        if (cmd !== 'dpkg-query') return { exitCode: 0, stdout: keyListing }
+        const pkg = args[args.length - 1] ?? ''
+        const version = installed[pkg]
+        return version
+          ? { exitCode: 0, stdout: `install ok installed\t${version}` }
+          : { exitCode: 1, stdout: '' }
+      })
+    })
+
+    it('reuses it without touching apt, the key or the repo', async () => {
+      await expect(
+        installMultiArch(inputs, 'ubuntu2404', apt)
+      ).resolves.toEqual({ root: '/opt/rocm/core-10.1', cacheHit: true })
+      expect(execMock.exec).not.toHaveBeenCalled()
+      expect(tc.downloadTool).not.toHaveBeenCalled()
+      expect(fsMock.writeFileSync).not.toHaveBeenCalled()
+    })
+
+    it('ignores the epoch in the installed version', async () => {
+      installed['amdrocm-core-dev10.1-gfx1200'] = '1:10.1.0-3'
+      const result = await installMultiArch(inputs, 'ubuntu2404', apt)
+      expect(result.cacheHit).toBe(true)
+    })
+
+    it('installs when the installed patch version differs', async () => {
+      // Same package name (MAJOR.MINOR only), different release.
+      installed['amdrocm-core-dev10.1-gfx1200'] = '10.1.1-1'
+      const result = await installMultiArch(inputs, 'ubuntu2404', apt)
+      expect(result.cacheHit).toBe(false)
+      expect(execMock.exec).toHaveBeenCalled()
+    })
+
+    it('installs when a requested package is missing', async () => {
+      const result = await installMultiArch(
+        { ...inputs, gfx: ['gfx1100', 'gfx1200'] },
+        'ubuntu2404',
+        apt
+      )
+      expect(result.cacheHit).toBe(false)
+      expect(execMock.exec).toHaveBeenCalledWith(
+        'sudo',
+        expect.arrayContaining(['amdrocm-core-dev10.1-gfx1100'])
+      )
+    })
+
+    it('installs when hipcc is gone', async () => {
+      fsMock.existsSync.mockImplementation(
+        (p) => p !== '/opt/rocm/core-10.1/bin/hipcc'
+      )
+      await expect(installMultiArch(inputs, 'ubuntu2404', apt)).rejects.toThrow(
+        /hipcc does not exist/
+      )
+      expect(execMock.exec).toHaveBeenCalled()
+    })
   })
 
   it('stops on a failing apt command', async () => {

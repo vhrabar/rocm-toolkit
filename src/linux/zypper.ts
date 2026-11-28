@@ -4,7 +4,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { repoUrl } from './packages.js'
 import { asRoot } from './root.js'
-import { HIPCC_HOST_PACKAGES, missingRpms } from './rpm.js'
+import { HIPCC_HOST_PACKAGES, missingRpms, rpmVersions } from './rpm.js'
 import type { PackageManager } from './types.js'
 
 export const REPO_FILE_PATH = '/etc/zypp/repos.d/amdrocm.repo'
@@ -40,6 +40,8 @@ export function buildRepoFile(distro: string): string {
 
 export const zypper: PackageManager = {
   kind: 'zypper',
+  hostPackages: HIPCC_HOST_PACKAGES,
+  installedVersions: rpmVersions,
 
   async ensurePrereqs() {
     const missing = await missingRpms(ZYPPER_PREREQS)

@@ -4,7 +4,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { repoUrl } from './packages.js'
 import { asRoot } from './root.js'
-import { HIPCC_HOST_PACKAGES, missingRpms } from './rpm.js'
+import { HIPCC_HOST_PACKAGES, missingRpms, rpmVersions } from './rpm.js'
 import type { PackageManager } from './types.js'
 
 export const KEY_PATH = '/etc/pki/rpm-gpg/RPM-GPG-KEY-amdrocm'
@@ -50,6 +50,8 @@ export function buildRepoFile(distro: string): string {
 
 export const dnf: PackageManager = {
   kind: 'dnf',
+  hostPackages: HIPCC_HOST_PACKAGES,
+  installedVersions: rpmVersions,
 
   async ensurePrereqs() {
     await ensureRpmPackages(DNF_PREREQS)

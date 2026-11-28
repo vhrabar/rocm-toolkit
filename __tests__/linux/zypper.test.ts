@@ -140,6 +140,16 @@ describe('installMultiArch with zypper', () => {
     logFileSuffix: 'log.txt'
   }
 
+  it('reuses an install of the same version without calling zypper', async () => {
+    execMock.getExecOutput.mockImplementation(async (_cmd, args = []) => ({
+      exitCode: 0,
+      stdout: args.includes('--qf') ? '10.1.0\n' : ''
+    }))
+    const result = await installMultiArch(inputs, 'sles15', zypper)
+    expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: true })
+    expect(execMock.exec).not.toHaveBeenCalled()
+  })
+
   it('runs the whole flow as root, with RPM package names', async () => {
     const result = await installMultiArch(inputs, 'sles15', zypper)
     expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: false })

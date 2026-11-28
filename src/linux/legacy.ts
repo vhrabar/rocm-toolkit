@@ -6,8 +6,8 @@ import * as path from 'node:path'
 import type { InstallResult } from '../cache.js'
 import type { Component, Inputs } from '../inputs.js'
 import { parseVersion } from '../versions.js'
-import { APT_GET, ensurePackages } from './apt.js'
-import { requireHipcc } from './prefix.js'
+import { APT_GET, debVersions, ensurePackages } from './apt.js'
+import { hasHipcc, requireHipcc } from './prefix.js'
 import { asRoot } from './root.js'
 
 export const LEGACY_BASE = 'https://repo.radeon.com/amdgpu-install'
@@ -81,6 +81,13 @@ export function legacyPackages(components: readonly Component[]): string[] {
   ]
 }
 
+async function allInstalled(packages: readonly string[]): Promise<boolean> {
+  for (const pkg of packages) {
+    if ((await debVersions(pkg)).length === 0) return false
+  }
+  return true
+}
+
 /** Install ROCm 7.2.x and older from repo.radeon.com. */
 export async function installLegacy(
   inputs: Inputs,
@@ -92,6 +99,18 @@ export async function installLegacy(
       'Input "gfx" has no effect for ROCm 7.2.x and older; ' +
         'these releases are not packaged per GPU architecture.'
     )
+  }
+
+  // The prefix carries the full version, so the packages being there is
+  // enough: their own versions follow a different scheme (7.2.4.70204).
+  const packages = legacyPackages(inputs.components)
+  const prefix = legacyPrefix(inputs.version)
+  if (hasHipcc(prefix) && (await allInstalled(packages))) {
+    core.info(
+      `ROCm ${inputs.version} is already installed in ${prefix} ` +
+        `(${packages.join(' ')}); nothing to do.`
+    )
+    return { root: prefix, cacheHit: true }
   }
 
   const base = listingUrl(inputs.version, codename)
@@ -111,7 +130,6 @@ export async function installLegacy(
   await asRoot([...APT_GET, 'update'])
   core.endGroup()
 
-  const packages = legacyPackages(inputs.components)
   core.startGroup(`Install ${packages.join(' ')}`)
   await asRoot([
     ...APT_GET,
@@ -122,7 +140,6 @@ export async function installLegacy(
   ])
   core.endGroup()
 
-  const prefix = legacyPrefix(inputs.version)
   requireHipcc(prefix)
   return { root: prefix, cacheHit: false }
 }

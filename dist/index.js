@@ -85259,6 +85259,9 @@ function majorMinor(version) {
 function installPrefix(version) {
     return `/opt/rocm/core-${majorMinor(version)}`;
 }
+function hasHipcc(prefix) {
+    return fs$1.existsSync(path$2.posix.join(prefix, 'bin', 'hipcc'));
+}
 /** Fail unless the install left a compiler driver in `<prefix>/bin`. */
 function requireHipcc(prefix) {
     const hipcc = path$2.posix.join(prefix, 'bin', 'hipcc');
@@ -85360,6 +85363,20 @@ async function isInstalled(pkg) {
     const { exitCode, stdout } = await getExecOutput('dpkg-query', ['-W', '-f=${Status}', pkg], { silent: true, ignoreReturnCode: true });
     return exitCode === 0 && stdout.trim() === 'install ok installed';
 }
+/** "1:10.1.0-3" -> "10.1.0": drop the epoch and the Debian revision. */
+function upstreamVersion(debVersion) {
+    const noEpoch = debVersion.replace(/^\d+:/, '');
+    const dash = noEpoch.lastIndexOf('-');
+    return dash > 0 ? noEpoch.slice(0, dash) : noEpoch;
+}
+/** The installed upstream version of `pkg`, or none. Needs no root. */
+async function debVersions(pkg) {
+    const { exitCode, stdout } = await getExecOutput('dpkg-query', ['-W', '-f=${Status}\t${Version}', pkg], { silent: true, ignoreReturnCode: true });
+    const [status, version] = stdout.trim().split('\t');
+    if (exitCode !== 0 || status !== 'install ok installed' || !version)
+        return [];
+    return [upstreamVersion(version)];
+}
 /**
  * Install those of `packages` that are missing. Does nothing when all are
  * present (hosted runners), so it only touches apt in bare containers.
@@ -85396,6 +85413,8 @@ function buildSources(distro) {
 }
 const apt = {
     kind: 'apt',
+    hostPackages: [],
+    installedVersions: debVersions,
     async ensurePrereqs() {
         await ensurePackages(APT_PREREQS);
     },
@@ -85483,12 +85502,28 @@ function legacyPackages(components) {
         ...new Set([...components.map((c) => PACKAGES[c]), ...EXTRA_PACKAGES])
     ];
 }
+async function allInstalled(packages) {
+    for (const pkg of packages) {
+        if ((await debVersions(pkg)).length === 0)
+            return false;
+    }
+    return true;
+}
 /** Install ROCm 7.2.x and older from repo.radeon.com. */
 async function installLegacy(inputs, distro) {
     const codename = codenameFor(distro);
     if (inputs.gfx.length > 0) {
         warning('Input "gfx" has no effect for ROCm 7.2.x and older; ' +
             'these releases are not packaged per GPU architecture.');
+    }
+    // The prefix carries the full version, so the packages being there is
+    // enough: their own versions follow a different scheme (7.2.4.70204).
+    const packages = legacyPackages(inputs.components);
+    const prefix = legacyPrefix(inputs.version);
+    if (hasHipcc(prefix) && (await allInstalled(packages))) {
+        info(`ROCm ${inputs.version} is already installed in ${prefix} ` +
+            `(${packages.join(' ')}); nothing to do.`);
+        return { root: prefix, cacheHit: true };
     }
     const base = listingUrl(inputs.version, codename);
     startGroup(`Find the amdgpu-install package for ROCm ${inputs.version}`);
@@ -85504,7 +85539,6 @@ async function installLegacy(inputs, distro) {
     await asRoot([...APT_GET, 'install', '-y', debFile]);
     await asRoot([...APT_GET, 'update']);
     endGroup();
-    const packages = legacyPackages(inputs.components);
     startGroup(`Install ${packages.join(' ')}`);
     await asRoot([
         ...APT_GET,
@@ -85514,7 +85548,6 @@ async function installLegacy(inputs, distro) {
         ...packages
     ]);
     endGroup();
-    const prefix = legacyPrefix(inputs.version);
     requireHipcc(prefix);
     return { root: prefix, cacheHit: false };
 }
@@ -86010,11 +86043,35 @@ async function fetchCheckedKey() {
 }
 
 /**
+ * Whether `version` is already installed with all of `packages`, as on a
+ * self-hosted runner that ran the action before. Package names carry
+ * MAJOR.MINOR only, so the installed version must match exactly.
+ */
+async function isAlreadyInstalled(pm, packages, version, prefix) {
+    if (!hasHipcc(prefix))
+        return false;
+    for (const pkg of packages) {
+        if (!(await pm.installedVersions(pkg)).includes(version))
+            return false;
+    }
+    for (const pkg of pm.hostPackages) {
+        if ((await pm.installedVersions(pkg)).length === 0)
+            return false;
+    }
+    return true;
+}
+/**
  * Install ROCm 10.x from the multi-arch package repo. The steps are the same
  * on every distro; only the package manager differs.
  */
 async function installMultiArch(inputs, distro, pm) {
     const packages = packageNames(inputs.version, inputs.gfx, inputs.components, pm.kind);
+    const prefix = installPrefix(inputs.version);
+    if (await isAlreadyInstalled(pm, packages, inputs.version, prefix)) {
+        info(`ROCm ${inputs.version} is already installed in ${prefix} ` +
+            `(${packages.join(' ')}); nothing to do.`);
+        return { root: prefix, cacheHit: true };
+    }
     startGroup(`Configure the AMD ROCm ${pm.kind} repository`);
     await pm.ensurePrereqs();
     await pm.addRepo(distro, await fetchCheckedKey());
@@ -86022,7 +86079,6 @@ async function installMultiArch(inputs, distro, pm) {
     startGroup(`Install ${packages.join(' ')}`);
     await pm.install(packages);
     endGroup();
-    const prefix = installPrefix(inputs.version);
     requireHipcc(prefix);
     return { root: prefix, cacheHit: false };
 }
@@ -86039,6 +86095,16 @@ async function isRpmInstalled(pkg) {
         ignoreReturnCode: true
     });
     return exitCode === 0;
+}
+/** Every installed VERSION of `pkg` (without the release), or none. */
+async function rpmVersions(pkg) {
+    const { exitCode, stdout } = await getExecOutput('rpm', ['-q', '--qf', '%{VERSION}\\n', pkg], { silent: true, ignoreReturnCode: true });
+    if (exitCode !== 0)
+        return [];
+    return stdout
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
 }
 /** Those of `packages` that rpm does not report as installed, in order. */
 async function missingRpms(packages) {
@@ -86085,6 +86151,8 @@ function buildRepoFile$1(distro) {
 }
 const dnf = {
     kind: 'dnf',
+    hostPackages: HIPCC_HOST_PACKAGES,
+    installedVersions: rpmVersions,
     async ensurePrereqs() {
         await ensureRpmPackages(DNF_PREREQS);
     },
@@ -86137,6 +86205,8 @@ function buildRepoFile(distro) {
 }
 const zypper = {
     kind: 'zypper',
+    hostPackages: HIPCC_HOST_PACKAGES,
+    installedVersions: rpmVersions,
     async ensurePrereqs() {
         const missing = await missingRpms(ZYPPER_PREREQS);
         if (missing.length === 0)

@@ -6,6 +6,13 @@ import type { PackageManagerKind } from '../platform.js'
  */
 export interface PackageManager {
   readonly kind: PackageManagerKind
+  /** Host packages `install` adds next to ROCm's, e.g. gcc-c++ on RPM distros. */
+  readonly hostPackages: readonly string[]
+  /**
+   * Upstream versions of `pkg` that are installed (e.g. "10.1.0" for
+   * 10.1.0-3), empty if it is not installed. Needs no root.
+   */
+  installedVersions(pkg: string): Promise<string[]>
   /** Install the tools the key check and repo setup need, if missing. */
   ensurePrereqs(): Promise<void>
   /** Trust the checked key file and register the repo for `distro`. */

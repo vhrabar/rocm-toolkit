@@ -29,7 +29,8 @@ jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
 const { buildRepoFile, dnf, ensureRpmPackages } =
   await import('../../src/linux/dnf.js')
-const { isRpmInstalled, missingRpms } = await import('../../src/linux/rpm.js')
+const { isRpmInstalled, missingRpms, rpmVersions } =
+  await import('../../src/linux/rpm.js')
 const { installMultiArch } = await import('../../src/linux/index.js')
 const { KEY_FINGERPRINT } = await import('../../src/linux/key.js')
 
@@ -188,6 +189,43 @@ describe('installMultiArch with dnf', () => {
     )
   })
 
+  it('reuses an install of the same version without calling dnf', async () => {
+    execMock.getExecOutput.mockImplementation(async (cmd, args = []) => {
+      const pkg = args[args.length - 1] ?? ''
+      if (cmd === 'rpm' && args.includes('--qf'))
+        return pkg === 'gcc-c++'
+          ? { exitCode: 0, stdout: '14.2.1\n' }
+          : { exitCode: 0, stdout: '10.1.0\n' }
+      return { exitCode: 0, stdout: '' }
+    })
+    await expect(installMultiArch(inputs, 'rhel10', dnf)).resolves.toEqual({
+      root: '/opt/rocm/core-10.1',
+      cacheHit: true
+    })
+    expect(execMock.exec).not.toHaveBeenCalled()
+    expect(execMock.getExecOutput).toHaveBeenCalledWith(
+      'rpm',
+      ['-q', '--qf', '%{VERSION}\\n', 'amdrocm-core-devel10.1-gfx1200'],
+      expect.anything()
+    )
+  })
+
+  it('installs when gcc-c++ is missing, though ROCm is there', async () => {
+    execMock.getExecOutput.mockImplementation(async (cmd, args = []) => {
+      if (cmd === 'gpg') return { exitCode: 0, stdout: GOOD_KEY }
+      const pkg = args[args.length - 1] ?? ''
+      if (pkg === 'gcc-c++') return { exitCode: 1, stdout: '' }
+      return { exitCode: 0, stdout: args.includes('--qf') ? '10.1.0\n' : '' }
+    })
+    const result = await installMultiArch(inputs, 'rhel10', dnf)
+    expect(result.cacheHit).toBe(false)
+    expect(calls()).toContainEqual([
+      ...DNF_INSTALL,
+      'amdrocm-core-devel10.1-gfx1200',
+      ...HOST
+    ])
+  })
+
   it('checks the key only after gnupg2 is installed', async () => {
     notInstalled = ['gnupg2']
     await installMultiArch(inputs, 'rhel10', dnf)
@@ -210,5 +248,26 @@ describe('installMultiArch with dnf', () => {
       /does not match the expected fingerprint/
     )
     expect(calls().flat()).not.toContain('rpm')
+  })
+})
+
+describe('rpmVersions', () => {
+  it('lists every installed version', async () => {
+    execMock.getExecOutput.mockResolvedValueOnce({
+      exitCode: 0,
+      stdout: '10.0.0\n10.1.0\n'
+    })
+    await expect(rpmVersions('amdrocm-core-devel10.1')).resolves.toEqual([
+      '10.0.0',
+      '10.1.0'
+    ])
+  })
+
+  it('is empty when the package is not installed', async () => {
+    execMock.getExecOutput.mockResolvedValueOnce({
+      exitCode: 1,
+      stdout: 'package amdrocm-core-devel10.1 is not installed\n'
+    })
+    await expect(rpmVersions('amdrocm-core-devel10.1')).resolves.toEqual([])
   })
 })

@@ -12,6 +12,10 @@ export function installPrefix(version: string): string {
   return `/opt/rocm/core-${majorMinor(version)}`
 }
 
+export function hasHipcc(prefix: string): boolean {
+  return fs.existsSync(path.posix.join(prefix, 'bin', 'hipcc'))
+}
+
 /** Fail unless the install left a compiler driver in `<prefix>/bin`. */
 export function requireHipcc(prefix: string): void {
   const hipcc = path.posix.join(prefix, 'bin', 'hipcc')
