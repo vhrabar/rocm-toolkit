@@ -26,6 +26,7 @@ const fsMock = {
   readdirSync: jest.fn<(p: string, o?: unknown) => string[]>(() => []),
   rmSync: jest.fn()
 }
+process.env['RUNNER_TEMP'] = '/tmp'
 jest.unstable_mockModule('@actions/core', () => core)
 jest.unstable_mockModule('@actions/exec', () => execMock)
 jest.unstable_mockModule('@actions/cache', actionsCacheModule)
