@@ -25,8 +25,10 @@ export function packageGlobs(flow: PackageFlow, dir: string): string[] {
       return [path.posix.join(dir, '*.deb')]
     case 'dnf': // <repo id>-<hash>/packages/
       return [path.posix.join(dir, '*', 'packages', '*.rpm')]
-    case 'zypper': // <repo alias>/<arch>/
-      return [path.posix.join(dir, '*', '*', '*.rpm')]
+    // <repo alias>/, then the package's path in the repo: none for AMD's
+    // repo, <arch>/ for openSUSE's. zypper keeps only AMD's packages here.
+    case 'zypper':
+      return [path.posix.join(dir, '**', '*.rpm')]
   }
 }
 

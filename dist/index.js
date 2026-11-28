@@ -85505,8 +85505,10 @@ function packageGlobs(flow, dir) {
             return [path$2.posix.join(dir, '*.deb')];
         case 'dnf': // <repo id>-<hash>/packages/
             return [path$2.posix.join(dir, '*', 'packages', '*.rpm')];
-        case 'zypper': // <repo alias>/<arch>/
-            return [path$2.posix.join(dir, '*', '*', '*.rpm')];
+        // <repo alias>/, then the package's path in the repo: none for AMD's
+        // repo, <arch>/ for openSUSE's. zypper keeps only AMD's packages here.
+        case 'zypper':
+            return [path$2.posix.join(dir, '**', '*.rpm')];
     }
 }
 /** Whether anything under `dir` is a downloaded package. */
@@ -86387,7 +86389,7 @@ const zypper = {
         await asRoot([...ZYPPER, 'refresh', REPO_ID]);
         await asRoot([
             ...ZYPPER,
-            // Packages land in <dir>/<repo alias>/<arch>/.
+            // Packages land in <dir>/amdrocm/, as the repo keeps them at its root.
             ...(downloadDir ? ['--pkg-cache-dir', downloadDir] : []),
             'install',
             NO_RECOMMENDS,

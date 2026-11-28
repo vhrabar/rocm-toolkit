@@ -177,12 +177,12 @@ describe('installMultiArch with zypper', () => {
   })
 
   it('caches only the .rpms under the zypper key', async () => {
-    fsMock.readdirSync.mockReturnValue(['amdrocm/x86_64/x.rpm'])
+    fsMock.readdirSync.mockReturnValue(['amdrocm/x.rpm'])
     const cache = fakeCache({ hit: true })
     const result = await installMultiArch(inputs, 'sles15', zypper, cache)
     expect(result.cacheHit).toBe(true)
     expect(cache.restore).toHaveBeenCalledWith(
-      [`${downloadDir()}/*/*/*.rpm`],
+      [`${downloadDir()}/**/*.rpm`],
       packageKey('sles15', 'zypper', '10.1.0', [
         'amdrocm-core-devel10.1-gfx1200'
       ])

@@ -70,7 +70,7 @@ export const zypper: PackageManager = {
     await asRoot([...ZYPPER, 'refresh', REPO_ID])
     await asRoot([
       ...ZYPPER,
-      // Packages land in <dir>/<repo alias>/<arch>/.
+      // Packages land in <dir>/amdrocm/, as the repo keeps them at its root.
       ...(downloadDir ? ['--pkg-cache-dir', downloadDir] : []),
       'install',
       NO_RECOMMENDS,
