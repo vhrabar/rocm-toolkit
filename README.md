@@ -8,7 +8,7 @@ SLES and openSUSE Leap job containers, and on Windows runners.
 Pick a ROCm version and a GPU target, get `hipcc` on `PATH`, and the environment variables you need to build.
 
 ```yaml
-- uses: vhrabar/rocm-toolkit@v1.1.0
+- uses: vhrabar/rocm-toolkit@v1.2.0
   with:
     version: '10.2.0'
     gfx: gfx1200
@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: vhrabar/rocm-toolkit@v1.1.0
+      - uses: vhrabar/rocm-toolkit@v1.2.0
         with:
           version: '10.2.0'
           gfx: gfx1200
@@ -47,7 +47,7 @@ jobs:
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: vhrabar/rocm-toolkit@v1.1.0
+      - uses: vhrabar/rocm-toolkit@v1.2.0
         with:
           version: '10.2.0'
           gfx: gfx1200
@@ -67,7 +67,7 @@ jobs:
     container: debian:12
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: vhrabar/rocm-toolkit@v1.1.0
+      - uses: vhrabar/rocm-toolkit@v1.2.0
         with:
           version: '10.2.0'
           gfx: gfx1200
@@ -94,7 +94,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: vhrabar/rocm-toolkit@v1.1.0
+      - uses: vhrabar/rocm-toolkit@v1.2.0
         with:
           version: '10.2.0'
           gfx: gfx1200
@@ -113,8 +113,8 @@ Note that rocPRIM, hipCUB and rocThrust need C++17, which clang does not select 
 | [`version`](#version) | **yes** | none | ROCm version to install, e.g. `'10.2.0'` |
 | [`gfx`](#gfx) | no | `all` | GPU target(s) to build for, e.g. `gfx1200` |
 | [`components`](#components) | no | `dev` | Linux package set; `dev` is enough to compile |
-| [`use-cache`](#use-cache-and-log-file-suffix) | no | `true` | accepted, no effect yet |
-| [`log-file-suffix`](#use-cache-and-log-file-suffix) | no | `log.txt` | accepted, no effect yet |
+| [`use-cache`](#use-cache) | no | `false` | keep the download in the Actions cache; measured slower on hosted runners |
+| `log-file-suffix` | no | `log.txt` | accepted, no effect yet |
 
 
 ### `version`
@@ -158,6 +158,31 @@ Linux package flows only: which parts of ROCm to install, comma-separated. At le
 The tarball (Windows, and Linux distributions without an AMD repo) is always installed whole; there `components` has no effect and the step warns if it is set to anything but `dev`.
 
 
+### `use-cache`
+
+Off by default. With `use-cache: true` the step keeps what it downloaded in the Actions cache and restores it in later runs: the tarball on Windows and on Linux without an AMD repo, and the `.deb` or `.rpm` packages on Ubuntu, Debian, RHEL and SLES. Restored packages are still signature-checked and installed by apt, dnf or zypper; a restored tarball is still extracted.
+
+On GitHub-hosted runners this was slower than downloading from AMD in every flow, because a hit downloads an entry about as large as the packages, from a network as fast as AMD's, and then still installs it. Install step, warm cache minus no cache, ROCm 10.2.0 (7.2.4 for legacy), `gfx1200`:
+
+| Flow | Runs (seconds) | Cache entry |
+| --- | --- | --- |
+| Ubuntu 24.04, apt | +16, −14, +6 | 1.1 GB |
+| Ubuntu 24.04, ROCm 7.2.4 (`amdgpu-install`) | +21, −20, +17 | 0.7 GB |
+| AlmaLinux 9, dnf | +12, −6, +13 | 2.1 GB |
+| openSUSE Leap 15.6, zypper | +14 | 2.0 GB |
+| Fedora 43, Linux tarball | +29, +20 | 2.6 GB |
+| Windows 2025, tarball | +19, +73 | 2.6 GB |
+
+Run-to-run noise was about ±20 s. It may pay off where the link to AMD is slow or metered, e.g. on self-hosted runners.
+
+- Keys look like `setup-rocm-v1-<distro>-<pm>-<version>-<hash of the package list>` and `setup-rocm-v1-<os>-<family>-<version>`, so a different version, target or package set gets its own entry.
+- A repository's cache is limited to 10 GB, and the oldest entries are evicted first. A `gfx: all` or `multiarch` entry can be several GB and push out your other caches.
+- In job containers, `@actions/cache` needs `tar` and `zstd` in the image (`dnf install tar zstd` on Fedora). Hosted runners have both.
+- A failed restore or save is a warning, not a failure: the step downloads from AMD instead.
+
+On a self-hosted runner an install that is already there, with the same version (and tarball family), is reused whatever `use-cache` says.
+
+
 ## What the runner must provide
 
 - Root or `sudo` on Ubuntu, Debian, RHEL and SLES, which install system packages. Hosted runners have `sudo`; job containers usually run as root. Without either, the step fails with a clear message. The tarball path (other Linux distributions) needs neither: without root it installs under `RUNNER_TOOL_CACHE`.
@@ -173,6 +198,7 @@ The tarball (Windows, and Linux distributions without an AMD repo) is always ins
 | --- | --- |
 | `ROCM_PATH` | Absolute path of the ROCm installation root. |
 | `version` | The ROCm version that was installed. |
+| `cache-hit` | `'true'` if nothing was downloaded from AMD: the packages or tarball came from the Actions cache ([`use-cache`](#use-cache)), or ROCm was already installed on the runner. Otherwise `'false'`. |
 
 ## What the step sets up
 
