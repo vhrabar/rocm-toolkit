@@ -8,11 +8,25 @@ import type { Os, PackageManagerKind } from './platform.js'
  * Part of every key, in case cashing mecahnism changes
  */
 export const CACHE_VERSION = 'v1'
-const PREFIX = `setup-rocm-${CACHE_VERSION}`
+
+/**
+ * For CI only: SETUP_ROCM_CACHE_SALT (e.g. the run id) gives a run its own
+ * keys, so a test of a cold cache never finds another run's entry.
+ */
+export const SALT_VARIABLE = 'SETUP_ROCM_CACHE_SALT'
+
+function keyPrefix(): string {
+  const salt = (process.env[SALT_VARIABLE] ?? '')
+    .trim()
+    .replace(/[^A-Za-z0-9._-]/g, '-')
+  return salt
+    ? `setup-rocm-${CACHE_VERSION}-${salt}`
+    : `setup-rocm-${CACHE_VERSION}`
+}
 
 /** Key for a ROCm tarball, e.g. setup-rocm-v1-linux-gfx120X-all-10.1.0. */
 export function tarballKey(os: Os, family: string, version: string): string {
-  return `${PREFIX}-${os}-${family}-${version}`
+  return `${keyPrefix()}-${os}-${family}-${version}`
 }
 
 /**
@@ -28,7 +42,7 @@ export function packageKey(
 ): string {
   const list = [...new Set(packages)].sort().join('\n')
   const hash = createHash('sha256').update(list).digest('hex').slice(0, 12)
-  return `${PREFIX}-${distro}-${pm}-${version}-${hash}`
+  return `${keyPrefix()}-${distro}-${pm}-${version}-${hash}`
 }
 
 /** What every install flow returns. */

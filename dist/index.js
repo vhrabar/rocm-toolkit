@@ -84991,10 +84991,22 @@ function saveCacheV2(paths_1, key_1, options_1) {
  * Part of every key, in case cashing mecahnism changes
  */
 const CACHE_VERSION = 'v1';
-const PREFIX = `setup-rocm-${CACHE_VERSION}`;
+/**
+ * For CI only: SETUP_ROCM_CACHE_SALT (e.g. the run id) gives a run its own
+ * keys, so a test of a cold cache never finds another run's entry.
+ */
+const SALT_VARIABLE = 'SETUP_ROCM_CACHE_SALT';
+function keyPrefix() {
+    const salt = (process.env[SALT_VARIABLE] ?? '')
+        .trim()
+        .replace(/[^A-Za-z0-9._-]/g, '-');
+    return salt
+        ? `setup-rocm-${CACHE_VERSION}-${salt}`
+        : `setup-rocm-${CACHE_VERSION}`;
+}
 /** Key for a ROCm tarball, e.g. setup-rocm-v1-linux-gfx120X-all-10.1.0. */
 function tarballKey(os, family, version) {
-    return `${PREFIX}-${os}-${family}-${version}`;
+    return `${keyPrefix()}-${os}-${family}-${version}`;
 }
 /**
  * Key for a package manager's download directory. The package list is
@@ -85004,7 +85016,7 @@ function tarballKey(os, family, version) {
 function packageKey(distro, pm, version, packages) {
     const list = [...new Set(packages)].sort().join('\n');
     const hash = createHash('sha256').update(list).digest('hex').slice(0, 12);
-    return `${PREFIX}-${distro}-${pm}-${version}-${hash}`;
+    return `${keyPrefix()}-${distro}-${pm}-${version}-${hash}`;
 }
 function describe(error) {
     return error instanceof Error ? error.message : String(error);

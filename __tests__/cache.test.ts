@@ -15,6 +15,7 @@ jest.unstable_mockModule('@actions/core', () => core)
 
 const {
   CACHE_VERSION,
+  SALT_VARIABLE,
   actionsCache,
   cacheFor,
   noCache,
@@ -37,6 +38,36 @@ describe('tarballKey', () => {
       tarballKey('linux', 'gfx120X-all', '10.2.0')
     ])
     expect(keys.size).toBe(4)
+  })
+})
+
+describe('the CI salt', () => {
+  afterEach(() => {
+    delete process.env[SALT_VARIABLE]
+  })
+
+  it('goes after the version, in every key', () => {
+    process.env[SALT_VARIABLE] = '123456789'
+    expect(tarballKey('linux', 'gfx120X-all', '10.1.0')).toBe(
+      `setup-rocm-${CACHE_VERSION}-123456789-linux-gfx120X-all-10.1.0`
+    )
+    expect(packageKey('rhel9', 'dnf', '10.1.0', ['a'])).toMatch(
+      new RegExp(`^setup-rocm-${CACHE_VERSION}-123456789-rhel9-dnf-`)
+    )
+  })
+
+  it('is ignored when empty', () => {
+    process.env[SALT_VARIABLE] = '  '
+    expect(tarballKey('linux', 'gfx120X-all', '10.1.0')).toBe(
+      `setup-rocm-${CACHE_VERSION}-linux-gfx120X-all-10.1.0`
+    )
+  })
+
+  it('cannot put a comma or space into a key', () => {
+    process.env[SALT_VARIABLE] = 'a,b c'
+    expect(tarballKey('linux', 'f', '10.1.0')).toBe(
+      `setup-rocm-${CACHE_VERSION}-a-b-c-linux-f-10.1.0`
+    )
   })
 })
 
