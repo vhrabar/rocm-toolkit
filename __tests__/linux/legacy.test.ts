@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals'
+import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = {
   startGroup: jest.fn(),
@@ -23,19 +24,26 @@ const tc = {
 const fsMock = {
   readFileSync: jest.fn<(p: string, enc: string) => string>(),
   existsSync: jest.fn<(p: string) => boolean>(),
-  rmSync: jest.fn<(p: string, opts?: unknown) => void>()
+  rmSync: jest.fn<(p: string, opts?: unknown) => void>(),
+  mkdirSync: jest.fn(),
+  readdirSync: jest.fn<(p: string, o?: unknown) => string[]>(() => [])
 }
+process.env['RUNNER_TEMP'] = '/tmp'
 jest.unstable_mockModule('@actions/core', () => core)
 jest.unstable_mockModule('@actions/exec', () => execMock)
+jest.unstable_mockModule('@actions/cache', actionsCacheModule)
 // Hosted-runner path: not root, sudo available.
 jest.unstable_mockModule('@actions/io', () => ({
   which: jest.fn(async () => '/usr/bin/sudo')
 }))
 jest.spyOn(process, 'getuid').mockReturnValue(1001)
+jest.spyOn(process, 'getgid').mockReturnValue(1001)
 jest.unstable_mockModule('@actions/tool-cache', () => tc)
 jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
 const legacy = await import('../../src/linux/legacy.js')
+const { downloadDir } = await import('../../src/linux/downloads.js')
+const { packageKey } = await import('../../src/cache.js')
 
 const LISTING = `<html><body>
 <a href="https://rocm.docs.amd.com/en/latest/">docs</a>
@@ -148,9 +156,38 @@ describe('installLegacy', () => {
     fsMock.existsSync.mockReturnValue(true)
   })
 
+  it('reuses an install of the same version without downloading', async () => {
+    // dpkg-query -f '${Status}\t${Version}' for the ROCm packages.
+    execMock.getExecOutput.mockResolvedValue({
+      exitCode: 0,
+      stdout: 'install ok installed\t7.2.4.70204-1'
+    })
+    await expect(legacy.installLegacy(inputs, 'ubuntu2404')).resolves.toEqual({
+      root: '/opt/rocm-7.2.4',
+      cacheHit: true
+    })
+    expect(tc.downloadTool).not.toHaveBeenCalled()
+    expect(execMock.exec).not.toHaveBeenCalled()
+  })
+
+  it('installs when the prefix for this version has no hipcc', async () => {
+    execMock.getExecOutput.mockResolvedValue({
+      exitCode: 0,
+      stdout: 'install ok installed\t7.2.3.70203-1'
+    })
+    // Packages from another 7.2.x are there, but not /opt/rocm-7.2.4.
+    fsMock.existsSync.mockImplementation(
+      (p) => p !== '/opt/rocm-7.2.4/bin/hipcc'
+    )
+    await expect(legacy.installLegacy(inputs, 'ubuntu2404')).rejects.toThrow(
+      /hipcc does not exist/
+    )
+    expect(tc.downloadTool).toHaveBeenCalled()
+  })
+
   it('installs the repo package, then the ROCm packages', async () => {
-    const prefix = await legacy.installLegacy(inputs, 'ubuntu2404')
-    expect(prefix).toBe('/opt/rocm-7.2.4')
+    const result = await legacy.installLegacy(inputs, 'ubuntu2404')
+    expect(result).toEqual({ root: '/opt/rocm-7.2.4', cacheHit: false })
     const debPath = '/tmp/amdgpu-install_7.2.4.70204-1_all.deb'
     expect(tc.downloadTool).toHaveBeenCalledWith(
       'https://repo.radeon.com/amdgpu-install/7.2.4/ubuntu/noble/' +
@@ -159,19 +196,51 @@ describe('installLegacy', () => {
     )
     const calls = execMock.exec.mock.calls.map(([c, a]) => [c, ...(a ?? [])])
     const apt = ['sudo', 'env', 'DEBIAN_FRONTEND=noninteractive', 'apt-get']
+    const downloads = downloadDir()
     expect(calls).toEqual([
       [...apt, 'install', '-y', debPath],
       [...apt, 'update'],
       [
         ...apt,
+        '-o',
+        `Dir::Cache::Archives=${downloads}`,
+        '-o',
+        'APT::Keep-Downloaded-Packages=true',
         'install',
         '-y',
         '--no-install-recommends',
         'rocm-hip-runtime-dev',
         'libxml2'
-      ]
+      ],
+      // apt wrote there as root; hand it back so it can be removed.
+      ['sudo', 'chown', '-R', '1001:1001', downloads]
     ])
+    expect(fsMock.rmSync).toHaveBeenLastCalledWith(downloads, {
+      recursive: true,
+      force: true
+    })
     expect(core.warning).not.toHaveBeenCalled()
+  })
+
+  it('restores and saves the .debs under the legacy key', async () => {
+    fsMock.readdirSync.mockReturnValue(['rocm-hip-runtime-dev_7.2.4_amd64.deb'])
+    const cache = fakeCache()
+    const result = await legacy.installLegacy(inputs, 'ubuntu2404', cache)
+    expect(result).toEqual({ root: '/opt/rocm-7.2.4', cacheHit: false })
+    const paths = [`${downloadDir()}/*.deb`]
+    const key = packageKey('ubuntu2404', 'legacy', '7.2.4', [
+      'rocm-hip-runtime-dev',
+      'libxml2'
+    ])
+    expect(cache.restore).toHaveBeenCalledWith(paths, key)
+    expect(cache.save).toHaveBeenCalledWith(paths, key)
+  })
+
+  it('reports a hit when the .debs came from the cache', async () => {
+    const cache = fakeCache({ hit: true })
+    const result = await legacy.installLegacy(inputs, 'ubuntu2404', cache)
+    expect(result.cacheHit).toBe(true)
+    expect(cache.save).not.toHaveBeenCalled()
   })
 
   it('installs ca-certificates first when it is missing', async () => {

@@ -3,10 +3,17 @@ import * as tc from '@actions/tool-cache'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
+import {
+  cacheFor,
+  packageKey,
+  type Cache,
+  type InstallResult
+} from '../cache.js'
 import type { Component, Inputs } from '../inputs.js'
 import { parseVersion } from '../versions.js'
-import { APT_GET, ensurePackages } from './apt.js'
-import { requireHipcc } from './prefix.js'
+import { APT_GET, debVersions, ensurePackages, keepDebsIn } from './apt.js'
+import { withDownloadDir } from './downloads.js'
+import { hasHipcc, requireHipcc } from './prefix.js'
 import { asRoot } from './root.js'
 
 export const LEGACY_BASE = 'https://repo.radeon.com/amdgpu-install'
@@ -80,17 +87,37 @@ export function legacyPackages(components: readonly Component[]): string[] {
   ]
 }
 
-/** Install ROCm 7.2.x and older from repo.radeon.com. Returns the prefix. */
+async function allInstalled(packages: readonly string[]): Promise<boolean> {
+  for (const pkg of packages) {
+    if ((await debVersions(pkg)).length === 0) return false
+  }
+  return true
+}
+
+/** Install ROCm 7.2.x and older from repo.radeon.com. */
 export async function installLegacy(
   inputs: Inputs,
-  distro: string
-): Promise<string> {
+  distro: string,
+  cache: Cache = cacheFor(inputs)
+): Promise<InstallResult> {
   const codename = codenameFor(distro)
   if (inputs.gfx.length > 0) {
     core.warning(
       'Input "gfx" has no effect for ROCm 7.2.x and older; ' +
         'these releases are not packaged per GPU architecture.'
     )
+  }
+
+  // The prefix carries the full version, so the packages being there is
+  // enough: their own versions follow a different scheme (7.2.4.70204).
+  const packages = legacyPackages(inputs.components)
+  const prefix = legacyPrefix(inputs.version)
+  if (hasHipcc(prefix) && (await allInstalled(packages))) {
+    core.info(
+      `ROCm ${inputs.version} is already installed in ${prefix} ` +
+        `(${packages.join(' ')}); nothing to do.`
+    )
+    return { root: prefix, cacheHit: true }
   }
 
   const base = listingUrl(inputs.version, codename)
@@ -110,18 +137,27 @@ export async function installLegacy(
   await asRoot([...APT_GET, 'update'])
   core.endGroup()
 
-  const packages = legacyPackages(inputs.components)
   core.startGroup(`Install ${packages.join(' ')}`)
-  await asRoot([
-    ...APT_GET,
-    'install',
-    '-y',
-    '--no-install-recommends',
-    ...packages
-  ])
+  const cacheHit = await withDownloadDir(
+    async (dir) => {
+      await asRoot([
+        ...APT_GET,
+        ...keepDebsIn(dir),
+        'install',
+        '-y',
+        '--no-install-recommends',
+        ...packages
+      ])
+      // Before the save: only a working install is worth caching.
+      requireHipcc(prefix)
+    },
+    {
+      cache,
+      flow: 'legacy',
+      key: packageKey(distro, 'legacy', inputs.version, packages)
+    }
+  )
   core.endGroup()
 
-  const prefix = legacyPrefix(inputs.version)
-  requireHipcc(prefix)
-  return prefix
+  return { root: prefix, cacheHit }
 }

@@ -15,6 +15,20 @@ export async function isRpmInstalled(pkg: string): Promise<boolean> {
   return exitCode === 0
 }
 
+/** Every installed VERSION of `pkg` (without the release), or none. */
+export async function rpmVersions(pkg: string): Promise<string[]> {
+  const { exitCode, stdout } = await exec.getExecOutput(
+    'rpm',
+    ['-q', '--qf', '%{VERSION}\\n', pkg],
+    { silent: true, ignoreReturnCode: true }
+  )
+  if (exitCode !== 0) return []
+  return stdout
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+}
+
 /** Those of `packages` that rpm does not report as installed, in order. */
 export async function missingRpms(
   packages: readonly string[]

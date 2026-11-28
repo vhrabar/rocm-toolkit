@@ -27,9 +27,12 @@ inputs:
     required: false
     default: dev
   use-cache:
-    description: Cache the downloaded installer or tarball where possible.
+    description: >-
+      Keep the downloaded tarball or packages in the Actions cache and reuse
+      them in later runs. Off by default: on GitHub-hosted runners it measured
+      slower than downloading from AMD.
     required: false
-    default: 'true'
+    default: 'false'
   log-file-suffix:
     description: Suffix of the Windows installer log file name.
     required: false
@@ -40,6 +43,10 @@ outputs:
     description: Absolute path of the ROCm installation root.
   version:
     description: The ROCm version that was installed.
+  cache-hit:
+    description: >-
+      'true' if ROCm came from the Actions cache or from an install already
+      on the runner, otherwise 'false'.
 
 runs:
   using: node24

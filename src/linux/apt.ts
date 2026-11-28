@@ -31,6 +31,25 @@ export async function isInstalled(pkg: string): Promise<boolean> {
   return exitCode === 0 && stdout.trim() === 'install ok installed'
 }
 
+/** "1:10.1.0-3" -> "10.1.0": drop the epoch and the Debian revision. */
+export function upstreamVersion(debVersion: string): string {
+  const noEpoch = debVersion.replace(/^\d+:/, '')
+  const dash = noEpoch.lastIndexOf('-')
+  return dash > 0 ? noEpoch.slice(0, dash) : noEpoch
+}
+
+/** The installed upstream version of `pkg`, or none. Needs no root. */
+export async function debVersions(pkg: string): Promise<string[]> {
+  const { exitCode, stdout } = await exec.getExecOutput(
+    'dpkg-query',
+    ['-W', '-f=${Status}\t${Version}', pkg],
+    { silent: true, ignoreReturnCode: true }
+  )
+  const [status, version] = stdout.trim().split('\t')
+  if (exitCode !== 0 || status !== 'install ok installed' || !version) return []
+  return [upstreamVersion(version)]
+}
+
 /**
  * Install those of `packages` that are missing. Does nothing when all are
  * present (hosted runners), so it only touches apt in bare containers.
@@ -55,6 +74,21 @@ export async function ensurePackages(
   ])
 }
 
+/**
+ * apt-get options that keep the .debs in `dir`. apt creates `dir/partial`
+ * itself, owned by its `_apt` sandbox user. A custom directory is also
+ * out of reach of the docker-clean hook in Ubuntu images, which deletes
+ * /var/cache/apt/archives/*.deb after every install.
+ */
+export function keepDebsIn(dir: string): string[] {
+  return [
+    '-o',
+    `Dir::Cache::Archives=${dir}`,
+    '-o',
+    'APT::Keep-Downloaded-Packages=true'
+  ]
+}
+
 export function buildSources(distro: string): string {
   return [
     'Types: deb',
@@ -69,6 +103,8 @@ export function buildSources(distro: string): string {
 
 export const apt: PackageManager = {
   kind: 'apt',
+  hostPackages: [],
+  installedVersions: debVersions,
 
   async ensurePrereqs() {
     await ensurePackages(APT_PREREQS)
@@ -95,10 +131,11 @@ export const apt: PackageManager = {
     await asRoot(['install', '-m', '0644', tmp, SOURCES_PATH])
   },
 
-  async install(packages) {
+  async install(packages, { downloadDir } = {}) {
     await asRoot([...APT_GET, 'update'])
     await asRoot([
       ...APT_GET,
+      ...(downloadDir ? keepDebsIn(downloadDir) : []),
       'install',
       '-y',
       '--no-install-recommends',

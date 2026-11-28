@@ -10,6 +10,28 @@ exported variable is a breaking change.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-28
+
+### Added
+
+- **`use-cache`** now works. With `use-cache: true` the step keeps the
+  downloaded tarball (Windows, Linux without an AMD repo) or `.deb`/`.rpm`
+  packages (apt, dnf, zypper, ROCm 7.2.x and older) in the Actions cache and
+  restores them in later runs; packages are still signature-checked and
+  installed. In job containers it needs `tar` and `zstd` in the image ([#24]).
+- **`cache-hit` output:** `'true'` when nothing was downloaded from AMD,
+  because the cache had it or ROCm was already installed ([#24]).
+- **Reuse on self-hosted runners:** an existing install of the same version
+  (and tarball family) is kept instead of being installed again, whatever
+  `use-cache` says ([#24]).
+
+### Changed
+
+- **`use-cache` defaults to `false`** (was `true`, with no effect). On
+  GitHub-hosted runners every flow measured slower with the cache than
+  without, by a median of 6 to 17 s for the package flows and 20 to 70 s for
+  the tarballs; ([#24]).
+
 ## [1.1.0] - 2026-11-20
 
 ### Added
@@ -76,7 +98,8 @@ First release.
   (compile and link only; hosted runners have no GPU). A `Check dist` workflow
   keeps the committed `dist/` bundle current.
 
-[Unreleased]: https://github.com/vhrabar/rocm-toolkit/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/vhrabar/rocm-toolkit/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/vhrabar/rocm-toolkit/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/vhrabar/rocm-toolkit/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/vhrabar/rocm-toolkit/releases/tag/v1.0.0
 [#15]: https://github.com/vhrabar/rocm-toolkit/issues/15
@@ -84,3 +107,4 @@ First release.
 [#18]: https://github.com/vhrabar/rocm-toolkit/issues/18
 [#19]: https://github.com/vhrabar/rocm-toolkit/issues/19
 [#22]: https://github.com/vhrabar/rocm-toolkit/issues/22
+[#24]: https://github.com/vhrabar/rocm-toolkit/issues/24

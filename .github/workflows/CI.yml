@@ -62,6 +62,8 @@ jobs:
         id: rocm
         uses: ./
         with:
+          # Always download from AMD here; caching is tested in cache-*.
+          use-cache: 'false'
           version: ${{ needs.check.outputs[matrix.release || 'latest'] }}
           gfx: gfx1200
       - name: Disk after
@@ -73,6 +75,7 @@ jobs:
         run: |
           echo "ROCM_PATH=$ROCM_PATH HIP_PATH=$HIP_PATH version=$VERSION"
           test "$VERSION" = "$REQUESTED"
+          test "${{ steps.rocm.outputs.cache-hit }}" = false
           # 10.x: /opt/rocm/core-MAJOR.MINOR; legacy: /opt/rocm-X.Y.Z
           case "$VERSION" in
             1[0-9].*) EXPECTED=/opt/rocm/core-${VERSION%.*} ;;
@@ -94,12 +97,15 @@ jobs:
         id: again
         uses: ./
         with:
+          use-cache: 'false'
           version: ${{ needs.check.outputs[matrix.release || 'latest'] }}
           gfx: gfx1200
       - name: Both runs agree
         run: |
           test "${{ steps.rocm.outputs.ROCM_PATH }}" = "${{ steps.again.outputs.ROCM_PATH }}"
           test "${{ steps.rocm.outputs.version }}" = "${{ steps.again.outputs.version }}"
+          # The second run reuses the first install instead of reinstalling.
+          test "${{ steps.again.outputs.cache-hit }}" = true
           hipcc .github/smoke/hello.hip -o hello2 --offload-arch=gfx1200
 
   install-legacy:
@@ -118,6 +124,7 @@ jobs:
         id: rocm
         uses: ./
         with:
+          use-cache: 'false'
           version: ${{ needs.check.outputs.legacy }}
       - name: Disk after
         run: df -h /
@@ -128,6 +135,7 @@ jobs:
         run: |
           echo "ROCM_PATH=$ROCM_PATH HIP_PATH=$HIP_PATH version=$VERSION"
           test "$VERSION" = "$REQUESTED"
+          test "${{ steps.rocm.outputs.cache-hit }}" = false
           # 10.x: /opt/rocm/core-MAJOR.MINOR; legacy: /opt/rocm-X.Y.Z
           case "$VERSION" in
             1[0-9].*) EXPECTED=/opt/rocm/core-${VERSION%.*} ;;
@@ -210,6 +218,7 @@ jobs:
         id: rocm
         uses: ./
         with:
+          use-cache: 'false'
           version: ${{ needs.check.outputs[matrix.release || 'latest'] }}
           gfx: ${{ matrix.gfx }}
       - name: Check outputs and environment
@@ -219,6 +228,7 @@ jobs:
         run: |
           echo "ROCM_PATH=$ROCM_PATH HIP_PATH=$HIP_PATH version=$VERSION"
           test "$VERSION" = "$REQUESTED"
+          test "${{ steps.rocm.outputs.cache-hit }}" = false
           # 10.x: /opt/rocm/core-MAJOR.MINOR; legacy: /opt/rocm-X.Y.Z
           case "$VERSION" in
             1[0-9].*) EXPECTED=/opt/rocm/core-${VERSION%.*} ;;
@@ -237,12 +247,15 @@ jobs:
         id: again
         uses: ./
         with:
+          use-cache: 'false'
           version: ${{ needs.check.outputs[matrix.release || 'latest'] }}
           gfx: ${{ matrix.gfx }}
       - name: Both runs agree
         run: |
           test "${{ steps.rocm.outputs.ROCM_PATH }}" = "${{ steps.again.outputs.ROCM_PATH }}"
           test "${{ steps.rocm.outputs.version }}" = "${{ steps.again.outputs.version }}"
+          # The second run reuses the first install instead of reinstalling.
+          test "${{ steps.again.outputs.cache-hit }}" = true
           hipcc .github/smoke/hello.hip -o hello2 --offload-arch=gfx1200
 
   install-windows:
@@ -261,6 +274,7 @@ jobs:
         id: rocm
         uses: ./
         with:
+          use-cache: 'false'
           version: ${{ needs.check.outputs.latest }}
           gfx: gfx1200
       - name: Disk after
@@ -270,6 +284,7 @@ jobs:
           VERSION: ${{ steps.rocm.outputs.version }}
         run: |
           if ($env:VERSION -ne '${{ needs.check.outputs.latest }}') { throw "version output is $env:VERSION" }
+          if ('${{ steps.rocm.outputs.cache-hit }}' -ne 'false') { throw 'cache-hit is not false with use-cache: false' }
           $mm = ($env:VERSION -split '\.')[0..1] -join '.'
           "ROCM_PATH=$env:ROCM_PATH"
           "HIP_PATH=$env:HIP_PATH"
@@ -288,6 +303,99 @@ jobs:
           cmake -S .github/smoke -B build -G Ninja `
             -DCMAKE_PREFIX_PATH="$env:ROCM_PATH" -DSMOKE_REQUIRE_LIBS=ON
           cmake --build build
+
+  cache-cold:
+    name: Cache, cold run on ${{ matrix.name }}
+    needs: check
+    runs-on: ${{ matrix.runner }}
+    # An empty image runs the job on the runner itself.
+    container:
+      image: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix: &cache-matrix
+        include:
+          - name: ubuntu-24.04 (apt)
+            runner: ubuntu-24.04
+            image: ''
+            compile: true
+          - name: fedora:43 (tarball)
+            runner: ubuntu-24.04
+            image: 'fedora:43'
+            setup: dnf -y install tar zstd
+    env:
+      RUN: cold
+      EXPECTED_HIT: 'false'
+      SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}-${{ github.run_attempt }}
+    defaults:
+      run:
+        shell: bash
+    steps: &cache-steps
+      - name: Prepare the image
+        if: matrix.setup
+        run: ${{ matrix.setup }}
+      - uses: actions/checkout@v7.0.1
+      - name: Install ROCm
+        id: rocm
+        uses: ./
+        with:
+          use-cache: 'true'
+          version: ${{ needs.check.outputs.latest }}
+          gfx: gfx1200
+      - name: Check cache-hit
+        env:
+          CACHE_HIT: ${{ steps.rocm.outputs.cache-hit }}
+        run: |
+          echo "$RUN run: cache-hit=$CACHE_HIT"
+          command -v hipcc
+          if [ "$CACHE_HIT" != "$EXPECTED_HIT" ]; then
+            echo "::error::Expected cache-hit=$EXPECTED_HIT on the $RUN run, got '$CACHE_HIT'."
+            exit 1
+          fi
+      - name: Compile and link a HIP program
+        if: env.RUN == 'warm' && matrix.compile
+        run: hipcc .github/smoke/hello.hip -o hello --offload-arch=gfx1200
+
+  cache-warm:
+    name: Cache, warm run on ${{ matrix.name }}
+    needs: [check, cache-cold]
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix: *cache-matrix
+    env:
+      RUN: warm
+      EXPECTED_HIT: 'true'
+      SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}-${{ github.run_attempt }}
+    defaults:
+      run:
+        shell: bash
+    steps: *cache-steps
+
+  cache-cleanup:
+    name: Delete this run's cache entries
+    needs: cache-warm
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    # Fork PRs get a read-only token; their entries age out on their own.
+    continue-on-error: true
+    steps:
+      - name: Delete entries salted with this run's id and attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREFIX: setup-rocm-v1-${{ github.run_id }}-${{ github.run_attempt }}-
+        run: |
+          gh cache list --key "$PREFIX" --limit 100 --json id,key \
+            --jq '.[] | "\(.id) \(.key)"' |
+          while read -r id key; do
+            echo "Deleting $key"
+            gh cache delete "$id"
+          done
 
   reject-bad-input:
     name: Rejects ${{ matrix.name }}

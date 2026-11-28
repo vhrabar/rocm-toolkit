@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals'
+import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = { startGroup: jest.fn(), endGroup: jest.fn(), info: jest.fn() }
 const execMock = {
@@ -15,10 +16,15 @@ const execMock = {
 const tc = { downloadTool: jest.fn<(url: string) => Promise<string>>() }
 const fsMock = {
   writeFileSync: jest.fn(),
-  existsSync: jest.fn<(p: string) => boolean>()
+  existsSync: jest.fn<(p: string) => boolean>(),
+  mkdirSync: jest.fn(),
+  readdirSync: jest.fn<(p: string, o?: unknown) => string[]>(() => []),
+  rmSync: jest.fn()
 }
+process.env['RUNNER_TEMP'] = '/tmp'
 jest.unstable_mockModule('@actions/core', () => core)
 jest.unstable_mockModule('@actions/exec', () => execMock)
+jest.unstable_mockModule('@actions/cache', actionsCacheModule)
 // Container path: root, no sudo.
 jest.unstable_mockModule('@actions/io', () => ({
   which: jest.fn(async () => '')
@@ -27,15 +33,20 @@ jest.spyOn(process, 'getuid').mockReturnValue(0)
 jest.unstable_mockModule('@actions/tool-cache', () => tc)
 jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
-const { buildRepoFile, dnf, ensureRpmPackages } =
+const { buildRepoFile, dnf, ensureRpmPackages, keepRpmsIn } =
   await import('../../src/linux/dnf.js')
-const { isRpmInstalled, missingRpms } = await import('../../src/linux/rpm.js')
+const { downloadDir } = await import('../../src/linux/downloads.js')
+const { packageKey } = await import('../../src/cache.js')
+const { isRpmInstalled, missingRpms, rpmVersions } =
+  await import('../../src/linux/rpm.js')
 const { installMultiArch } = await import('../../src/linux/index.js')
 const { KEY_FINGERPRINT } = await import('../../src/linux/key.js')
 
 const GOOD_KEY = `fpr:::::::::${KEY_FINGERPRINT}:\n`
 const DNF_INSTALL = ['dnf', '-y', 'install', '--setopt=install_weak_deps=False']
 const HOST = ['gcc-c++']
+const DOWNLOADS = downloadDir()
+const KEEP = ['--setopt=keepcache=True', `--setopt=cachedir=${DOWNLOADS}`]
 
 /** RPMs `rpm -q` reports as not installed. */
 let notInstalled: string[]
@@ -139,6 +150,30 @@ describe('dnf.addRepo / dnf.install', () => {
     ])
   })
 
+  it('keeps the packages in the download directory, from makecache on', async () => {
+    await dnf.install(['x'], { downloadDir: '/runner/_temp/pkgs' })
+    expect(calls()).toEqual([
+      [
+        'dnf',
+        '-y',
+        '--setopt=keepcache=True',
+        '--setopt=cachedir=/runner/_temp/pkgs',
+        'makecache',
+        '--repo',
+        'amdrocm'
+      ],
+      [
+        'dnf',
+        '-y',
+        ...keepRpmsIn('/runner/_temp/pkgs'),
+        'install',
+        '--setopt=install_weak_deps=False',
+        'x',
+        ...HOST
+      ]
+    ])
+  })
+
   it('passes -y to every dnf call', async () => {
     notInstalled = ['gnupg2']
     await dnf.ensurePrereqs()
@@ -159,8 +194,8 @@ describe('installMultiArch with dnf', () => {
 
   it('runs the whole flow as root, with RPM package names', async () => {
     notInstalled = ['gnupg2'] // as on almalinux:10
-    const prefix = await installMultiArch(inputs, 'rhel10', dnf)
-    expect(prefix).toBe('/opt/rocm/core-10.1')
+    const result = await installMultiArch(inputs, 'rhel10', dnf)
+    expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: false })
     expect(calls()).toEqual([
       [...DNF_INSTALL, 'gnupg2'],
       [
@@ -179,13 +214,82 @@ describe('installMultiArch with dnf', () => {
         '/tmp/amdrocm.repo',
         '/etc/yum.repos.d/amdrocm.repo'
       ],
-      ['dnf', '-y', 'makecache', '--repo', 'amdrocm'],
-      [...DNF_INSTALL, 'amdrocm-core-devel10.1-gfx1200', ...HOST]
+      ['dnf', '-y', ...KEEP, 'makecache', '--repo', 'amdrocm'],
+      [
+        'dnf',
+        '-y',
+        ...KEEP,
+        'install',
+        '--setopt=install_weak_deps=False',
+        'amdrocm-core-devel10.1-gfx1200',
+        ...HOST
+      ]
     ])
     expect(fsMock.writeFileSync).toHaveBeenCalledWith(
       '/tmp/amdrocm.repo',
       expect.stringContaining('/rhel10/x86_64/')
     )
+    // Root already owns the directory, so it is removed without a chown.
+    expect(fsMock.mkdirSync).toHaveBeenCalledWith(DOWNLOADS, {
+      recursive: true
+    })
+    expect(fsMock.rmSync).toHaveBeenLastCalledWith(DOWNLOADS, {
+      recursive: true,
+      force: true
+    })
+  })
+
+  it('reuses an install of the same version without calling dnf', async () => {
+    execMock.getExecOutput.mockImplementation(async (cmd, args = []) => {
+      const pkg = args[args.length - 1] ?? ''
+      if (cmd === 'rpm' && args.includes('--qf'))
+        return pkg === 'gcc-c++'
+          ? { exitCode: 0, stdout: '14.2.1\n' }
+          : { exitCode: 0, stdout: '10.1.0\n' }
+      return { exitCode: 0, stdout: '' }
+    })
+    await expect(installMultiArch(inputs, 'rhel10', dnf)).resolves.toEqual({
+      root: '/opt/rocm/core-10.1',
+      cacheHit: true
+    })
+    expect(execMock.exec).not.toHaveBeenCalled()
+    expect(execMock.getExecOutput).toHaveBeenCalledWith(
+      'rpm',
+      ['-q', '--qf', '%{VERSION}\\n', 'amdrocm-core-devel10.1-gfx1200'],
+      expect.anything()
+    )
+  })
+
+  it('caches only the .rpms under the dnf key', async () => {
+    fsMock.readdirSync.mockReturnValue(['amdrocm-abc/packages/x.rpm'])
+    const cache = fakeCache()
+    await installMultiArch(inputs, 'rhel10', dnf, cache)
+    const paths = [`${DOWNLOADS}/*/packages/*.rpm`]
+    const key = packageKey('rhel10', 'dnf', '10.1.0', [
+      'amdrocm-core-devel10.1-gfx1200'
+    ])
+    expect(cache.restore).toHaveBeenCalledWith(paths, key)
+    expect(cache.save).toHaveBeenCalledWith(paths, key)
+  })
+
+  it('installs when gcc-c++ is missing, though ROCm is there', async () => {
+    execMock.getExecOutput.mockImplementation(async (cmd, args = []) => {
+      if (cmd === 'gpg') return { exitCode: 0, stdout: GOOD_KEY }
+      const pkg = args[args.length - 1] ?? ''
+      if (pkg === 'gcc-c++') return { exitCode: 1, stdout: '' }
+      return { exitCode: 0, stdout: args.includes('--qf') ? '10.1.0\n' : '' }
+    })
+    const result = await installMultiArch(inputs, 'rhel10', dnf)
+    expect(result.cacheHit).toBe(false)
+    expect(calls()).toContainEqual([
+      'dnf',
+      '-y',
+      ...KEEP,
+      'install',
+      '--setopt=install_weak_deps=False',
+      'amdrocm-core-devel10.1-gfx1200',
+      ...HOST
+    ])
   })
 
   it('checks the key only after gnupg2 is installed', async () => {
@@ -210,5 +314,26 @@ describe('installMultiArch with dnf', () => {
       /does not match the expected fingerprint/
     )
     expect(calls().flat()).not.toContain('rpm')
+  })
+})
+
+describe('rpmVersions', () => {
+  it('lists every installed version', async () => {
+    execMock.getExecOutput.mockResolvedValueOnce({
+      exitCode: 0,
+      stdout: '10.0.0\n10.1.0\n'
+    })
+    await expect(rpmVersions('amdrocm-core-devel10.1')).resolves.toEqual([
+      '10.0.0',
+      '10.1.0'
+    ])
+  })
+
+  it('is empty when the package is not installed', async () => {
+    execMock.getExecOutput.mockResolvedValueOnce({
+      exitCode: 1,
+      stdout: 'package amdrocm-core-devel10.1 is not installed\n'
+    })
+    await expect(rpmVersions('amdrocm-core-devel10.1')).resolves.toEqual([])
   })
 })

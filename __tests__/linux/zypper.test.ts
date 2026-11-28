@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals'
+import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = { startGroup: jest.fn(), endGroup: jest.fn(), info: jest.fn() }
 const execMock = {
@@ -15,10 +16,15 @@ const execMock = {
 const tc = { downloadTool: jest.fn<(url: string) => Promise<string>>() }
 const fsMock = {
   writeFileSync: jest.fn(),
-  existsSync: jest.fn<(p: string) => boolean>()
+  existsSync: jest.fn<(p: string) => boolean>(),
+  mkdirSync: jest.fn(),
+  readdirSync: jest.fn<(p: string, o?: unknown) => string[]>(() => []),
+  rmSync: jest.fn()
 }
+process.env['RUNNER_TEMP'] = '/tmp'
 jest.unstable_mockModule('@actions/core', () => core)
 jest.unstable_mockModule('@actions/exec', () => execMock)
+jest.unstable_mockModule('@actions/cache', actionsCacheModule)
 // Container path: root, no sudo.
 jest.unstable_mockModule('@actions/io', () => ({
   which: jest.fn(async () => '')
@@ -29,6 +35,8 @@ jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
 const { buildRepoFile, zypper } = await import('../../src/linux/zypper.js')
 const { installMultiArch } = await import('../../src/linux/index.js')
+const { downloadDir } = await import('../../src/linux/downloads.js')
+const { packageKey } = await import('../../src/cache.js')
 const { KEY_FINGERPRINT } = await import('../../src/linux/key.js')
 
 const GOOD_KEY = `fpr:::::::::${KEY_FINGERPRINT}:\n`
@@ -71,6 +79,7 @@ describe('buildRepoFile', () => {
         'gpgcheck=1',
         'repo_gpgcheck=1',
         'pkg_gpgcheck=1',
+        'keeppackages=1',
         ''
       ].join('\n')
     )
@@ -117,6 +126,23 @@ describe('zypper.addRepo / zypper.install', () => {
     ])
   })
 
+  it('keeps the packages in the download directory', async () => {
+    await zypper.install(['x'], { downloadDir: '/runner/_temp/pkgs' })
+    expect(calls()).toEqual([
+      ['zypper', '--non-interactive', 'refresh', 'amdrocm'],
+      [
+        'zypper',
+        '--non-interactive',
+        '--pkg-cache-dir',
+        '/runner/_temp/pkgs',
+        'install',
+        '--no-recommends',
+        'x',
+        'gcc-c++'
+      ]
+    ])
+  })
+
   it('never auto-imports keys or prompts', async () => {
     notInstalled = ['gpg2']
     await zypper.ensurePrereqs()
@@ -140,9 +166,32 @@ describe('installMultiArch with zypper', () => {
     logFileSuffix: 'log.txt'
   }
 
+  it('reuses an install of the same version without calling zypper', async () => {
+    execMock.getExecOutput.mockImplementation(async (_cmd, args = []) => ({
+      exitCode: 0,
+      stdout: args.includes('--qf') ? '10.1.0\n' : ''
+    }))
+    const result = await installMultiArch(inputs, 'sles15', zypper)
+    expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: true })
+    expect(execMock.exec).not.toHaveBeenCalled()
+  })
+
+  it('caches only the .rpms under the zypper key', async () => {
+    fsMock.readdirSync.mockReturnValue(['amdrocm/x.rpm'])
+    const cache = fakeCache({ hit: true })
+    const result = await installMultiArch(inputs, 'sles15', zypper, cache)
+    expect(result.cacheHit).toBe(true)
+    expect(cache.restore).toHaveBeenCalledWith(
+      [`${downloadDir()}/**/*.rpm`],
+      packageKey('sles15', 'zypper', '10.1.0', [
+        'amdrocm-core-devel10.1-gfx1200'
+      ])
+    )
+  })
+
   it('runs the whole flow as root, with RPM package names', async () => {
-    const prefix = await installMultiArch(inputs, 'sles15', zypper)
-    expect(prefix).toBe('/opt/rocm/core-10.1')
+    const result = await installMultiArch(inputs, 'sles15', zypper)
+    expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: false })
     expect(calls()).toEqual([
       ['rpm', '--import', '/tmp/key.gpg'],
       [
@@ -153,7 +202,16 @@ describe('installMultiArch with zypper', () => {
         '/etc/zypp/repos.d/amdrocm.repo'
       ],
       ['zypper', '--non-interactive', 'refresh', 'amdrocm'],
-      [...ZYPPER_INSTALL, 'amdrocm-core-devel10.1-gfx1200', 'gcc-c++']
+      [
+        'zypper',
+        '--non-interactive',
+        '--pkg-cache-dir',
+        downloadDir(),
+        'install',
+        '--no-recommends',
+        'amdrocm-core-devel10.1-gfx1200',
+        'gcc-c++'
+      ]
     ])
     expect(fsMock.writeFileSync).toHaveBeenCalledWith(
       '/tmp/amdrocm.repo',

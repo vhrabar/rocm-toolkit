@@ -1,6 +1,12 @@
 import * as core from '@actions/core'
 import * as io from '@actions/io'
 import * as path from 'node:path'
+import {
+  cacheFor,
+  tarballKey,
+  type Cache,
+  type InstallResult
+} from '../cache.js'
 import type { Inputs } from '../inputs.js'
 import {
   TARBALL_BASE,
@@ -75,13 +81,13 @@ export async function hostToolWarnings(): Promise<string[]> {
 }
 
 /**
- * Install the ROCm 10.x Linux tarball, for distros without an AMD repo
- * Returns the install prefix.
+ * Install the ROCm 10.x Linux tarball, for distros without an AMD repo.
  */
 export async function installLinuxTarball(
   inputs: Inputs,
-  fetcher: Fetcher = linuxFetcher
-): Promise<string> {
+  fetcher: Fetcher = linuxFetcher,
+  cache: Cache = cacheFor(inputs)
+): Promise<InstallResult> {
   const family = linuxFamily(inputs.gfx)
   const prefix = tarballPrefix(
     inputs.version,
@@ -97,15 +103,17 @@ export async function installLinuxTarball(
   }
   for (const warning of await hostToolWarnings()) core.warning(warning)
 
-  await installTarball(
+  const cacheHit = await installTarball(
     {
       url: linuxTarballUrl(inputs.version, family),
       prefix,
       hipcc: path.posix.join(prefix, 'bin', 'hipcc'),
       stamp: `${family} ${inputs.version}`,
+      cacheKey: tarballKey('linux', family, inputs.version),
       join: path.posix.join
     },
-    fetcher
+    fetcher,
+    cache
   )
-  return prefix
+  return { root: prefix, cacheHit }
 }
