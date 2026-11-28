@@ -85004,6 +85004,20 @@ function keyPrefix() {
         ? `setup-rocm-${CACHE_VERSION}-${salt}`
         : `setup-rocm-${CACHE_VERSION}`;
 }
+/**
+ * Which package flows cache their downloads. Unpacking dominates a package
+ * install, so caching only pays where it measured faster than downloading.
+ */
+const PACKAGE_CACHE = {
+    apt: true,
+    dnf: true,
+    zypper: true,
+    legacy: true
+};
+/** `cache`, or `noCache` for a flow that does not cache its downloads. */
+function packageCache(flow, cache) {
+    return PACKAGE_CACHE[flow] ? cache : noCache;
+}
 /** Key for a ROCm tarball, e.g. setup-rocm-v1-linux-gfx120X-all-10.1.0. */
 function tarballKey(os, family, version) {
     return `${keyPrefix()}-${os}-${family}-${version}`;
@@ -85018,7 +85032,7 @@ function packageKey(distro, pm, version, packages) {
     const hash = createHash('sha256').update(list).digest('hex').slice(0, 12);
     return `${keyPrefix()}-${distro}-${pm}-${version}-${hash}`;
 }
-function describe(error) {
+function describe$1(error) {
     return error instanceof Error ? error.message : String(error);
 }
 /** The GitHub Actions cache, with every failure turned into a warning. */
@@ -85037,7 +85051,7 @@ const actionsCache = {
             return hit === key;
         }
         catch (error) {
-            warning(`Could not restore the cache ${key}: ${describe(error)}`);
+            warning(`Could not restore the cache ${key}: ${describe$1(error)}`);
             return false;
         }
     },
@@ -85051,10 +85065,10 @@ const actionsCache = {
         catch (error) {
             // Another job saved the same key first, or this run may not write.
             if (error instanceof ReserveCacheError) {
-                info(`Did not save the cache ${key}: ${describe(error)}`);
+                info(`Did not save the cache ${key}: ${describe$1(error)}`);
                 return;
             }
-            warning(`Could not save the cache ${key}: ${describe(error)}`);
+            warning(`Could not save the cache ${key}: ${describe$1(error)}`);
         }
     }
 };
@@ -85479,13 +85493,42 @@ const apt = {
 function downloadDir() {
     return path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), 'setup-rocm-pkgs');
 }
-const remove = (dir) => fs$1.rmSync(dir, { recursive: true, force: true });
 /**
- * Run `install` with an empty download directory, then hand the directory
- * back to the runner user and remove it. The package manager runs as root,
- * so what it leaves there is root's until `reclaim` changes that.
+ * The downloaded packages in `dir`, as cache paths. Only the packages:
+ * not apt's lock and partial/, and not dnf's repo metadata, which would
+ * otherwise let a stale repomd.xml skip the metadata refresh.
  */
-async function withDownloadDir(install) {
+function packageGlobs(flow, dir) {
+    switch (flow) {
+        case 'apt':
+        case 'legacy':
+            return [path$2.posix.join(dir, '*.deb')];
+        case 'dnf': // <repo id>-<hash>/packages/
+            return [path$2.posix.join(dir, '*', 'packages', '*.rpm')];
+        case 'zypper': // <repo alias>/<arch>/
+            return [path$2.posix.join(dir, '*', '*', '*.rpm')];
+    }
+}
+/** Whether anything under `dir` is a downloaded package. */
+function hasPackages(dir) {
+    return fs$1
+        .readdirSync(dir, { recursive: true, encoding: 'utf8' })
+        .some((name) => name.endsWith('.deb') || name.endsWith('.rpm'));
+}
+const remove = (dir) => fs$1.rmSync(dir, { recursive: true, force: true });
+const describe = (error) => error instanceof Error ? error.message : String(error);
+/**
+ * Run `install` with a download directory, then hand the directory back to
+ * the runner user and remove it. The package manager runs as root, so what
+ * it leaves there is root's until `reclaim` changes that.
+ *
+ * With an enabled `cached`, the directory starts with the packages of an
+ * earlier run, and on a miss its packages are saved once `install` has
+ * succeeded. The package manager still checks every package against the
+ * signed metadata, so the cache only saves downloading them. Returns true
+ * on a cache hit.
+ */
+async function withDownloadDir(install, cached) {
     const dir = downloadDir();
     try {
         remove(dir);
@@ -85496,19 +85539,39 @@ async function withDownloadDir(install) {
         remove(dir);
     }
     fs$1.mkdirSync(dir, { recursive: true });
+    const caching = cached?.cache.enabled === true;
+    const paths = cached ? packageGlobs(cached.flow, dir) : [];
+    let hit = false;
+    let installed = false;
     try {
-        return await install(dir);
+        if (cached && caching)
+            hit = await cached.cache.restore(paths, cached.key);
+        await install(dir);
+        installed = true;
     }
     finally {
+        let owned = false;
         try {
             await reclaim(dir);
+            owned = true;
+        }
+        catch (error) {
+            warning(`Could not take back the downloaded packages in ${dir}: ${describe(error)}`);
+        }
+        if (cached && caching && installed && !hit && owned) {
+            if (hasPackages(dir))
+                await cached.cache.save(paths, cached.key);
+            else
+                info('No packages were downloaded; nothing to cache.');
+        }
+        try {
             remove(dir);
         }
         catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
-            warning(`Could not remove the downloaded packages in ${dir}: ${reason}`);
+            warning(`Could not remove the downloaded packages in ${dir}: ${describe(error)}`);
         }
     }
+    return hit;
 }
 
 const LEGACY_BASE = 'https://repo.radeon.com/amdgpu-install';
@@ -85575,7 +85638,7 @@ async function allInstalled(packages) {
     return true;
 }
 /** Install ROCm 7.2.x and older from repo.radeon.com. */
-async function installLegacy(inputs, distro) {
+async function installLegacy(inputs, distro, cache = cacheFor(inputs)) {
     const codename = codenameFor(distro);
     if (inputs.gfx.length > 0) {
         warning('Input "gfx" has no effect for ROCm 7.2.x and older; ' +
@@ -85605,17 +85668,24 @@ async function installLegacy(inputs, distro) {
     await asRoot([...APT_GET, 'update']);
     endGroup();
     startGroup(`Install ${packages.join(' ')}`);
-    await withDownloadDir((dir) => asRoot([
-        ...APT_GET,
-        ...keepDebsIn(dir),
-        'install',
-        '-y',
-        '--no-install-recommends',
-        ...packages
-    ]));
+    const cacheHit = await withDownloadDir(async (dir) => {
+        await asRoot([
+            ...APT_GET,
+            ...keepDebsIn(dir),
+            'install',
+            '-y',
+            '--no-install-recommends',
+            ...packages
+        ]);
+        // Before the save: only a working install is worth caching.
+        requireHipcc(prefix);
+    }, {
+        cache: packageCache('legacy', cache),
+        flow: 'legacy',
+        key: packageKey(distro, 'legacy', inputs.version, packages)
+    });
     endGroup();
-    requireHipcc(prefix);
-    return { root: prefix, cacheHit: false };
+    return { root: prefix, cacheHit };
 }
 
 const TARBALL_BASE = 'https://stable.repo.amd.com/rocm/core/tarball';
@@ -86001,7 +86071,13 @@ function safe(fn) {
 function describePlan(plan) {
     const { inputs, platform, scheme } = plan;
     const lines = [`ROCm:     ${inputs.version} (${scheme} flow)`];
-    const cacheLine = (key) => `Cache:    ${inputs.useCache ? safe(key) : 'disabled (use-cache: false)'}`;
+    const cacheLine = (key, flow) => {
+        if (!inputs.useCache)
+            return 'Cache:    disabled (use-cache: false)';
+        if (flow && !PACKAGE_CACHE[flow])
+            return `Cache:    not used for ${flow} installs (slower than downloading)`;
+        return `Cache:    ${safe(key)}`;
+    };
     if (platform.os === 'windows') {
         lines.push(`Platform: windows ${platform.arch}`);
         lines.push(`Tarball:  ${safe(() => tarballUrl(inputs.version, windowsFamily(inputs.gfx)))}`);
@@ -86020,7 +86096,7 @@ function describePlan(plan) {
         lines.push(`Installer from: ${safe(() => listingUrl(inputs.version, codenameFor(platform.distro)))}`);
         const packages = legacyPackages(inputs.components);
         lines.push(`Packages: ${packages.join(' ')}`);
-        lines.push(cacheLine(() => packageKey(platform.distro, 'legacy', inputs.version, packages)));
+        lines.push(cacheLine(() => packageKey(platform.distro, 'legacy', inputs.version, packages), 'legacy'));
     }
     else {
         const pm = platform.packageManager;
@@ -86038,7 +86114,7 @@ function describePlan(plan) {
             if (!pm)
                 throw new Error('no package manager detected');
             return packageKey(platform.distro, pm, inputs.version, packageNames(inputs.version, inputs.gfx, inputs.components, pm));
-        }));
+        }, pm));
     }
     return lines;
 }
@@ -86130,7 +86206,7 @@ async function isAlreadyInstalled(pm, packages, version, prefix) {
  * Install ROCm 10.x from the multi-arch package repo. The steps are the same
  * on every distro; only the package manager differs.
  */
-async function installMultiArch(inputs, distro, pm) {
+async function installMultiArch(inputs, distro, pm, cache = cacheFor(inputs)) {
     const packages = packageNames(inputs.version, inputs.gfx, inputs.components, pm.kind);
     const prefix = installPrefix(inputs.version);
     if (await isAlreadyInstalled(pm, packages, inputs.version, prefix)) {
@@ -86143,10 +86219,16 @@ async function installMultiArch(inputs, distro, pm) {
     await pm.addRepo(distro, await fetchCheckedKey());
     endGroup();
     startGroup(`Install ${packages.join(' ')}`);
-    await withDownloadDir((downloadDir) => pm.install(packages, { downloadDir }));
+    const cacheHit = await withDownloadDir(async (downloadDir) => {
+        await pm.install(packages, { downloadDir });
+        requireHipcc(prefix);
+    }, {
+        cache: packageCache(pm.kind, cache),
+        flow: pm.kind,
+        key: packageKey(distro, pm.kind, inputs.version, packages)
+    });
     endGroup();
-    requireHipcc(prefix);
-    return { root: prefix, cacheHit: false };
+    return { root: prefix, cacheHit };
 }
 
 /**

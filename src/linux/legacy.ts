@@ -3,7 +3,13 @@ import * as tc from '@actions/tool-cache'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import type { InstallResult } from '../cache.js'
+import {
+  cacheFor,
+  packageCache,
+  packageKey,
+  type Cache,
+  type InstallResult
+} from '../cache.js'
 import type { Component, Inputs } from '../inputs.js'
 import { parseVersion } from '../versions.js'
 import { APT_GET, debVersions, ensurePackages, keepDebsIn } from './apt.js'
@@ -92,7 +98,8 @@ async function allInstalled(packages: readonly string[]): Promise<boolean> {
 /** Install ROCm 7.2.x and older from repo.radeon.com. */
 export async function installLegacy(
   inputs: Inputs,
-  distro: string
+  distro: string,
+  cache: Cache = cacheFor(inputs)
 ): Promise<InstallResult> {
   const codename = codenameFor(distro)
   if (inputs.gfx.length > 0) {
@@ -132,18 +139,26 @@ export async function installLegacy(
   core.endGroup()
 
   core.startGroup(`Install ${packages.join(' ')}`)
-  await withDownloadDir((dir) =>
-    asRoot([
-      ...APT_GET,
-      ...keepDebsIn(dir),
-      'install',
-      '-y',
-      '--no-install-recommends',
-      ...packages
-    ])
+  const cacheHit = await withDownloadDir(
+    async (dir) => {
+      await asRoot([
+        ...APT_GET,
+        ...keepDebsIn(dir),
+        'install',
+        '-y',
+        '--no-install-recommends',
+        ...packages
+      ])
+      // Before the save: only a working install is worth caching.
+      requireHipcc(prefix)
+    },
+    {
+      cache: packageCache('legacy', cache),
+      flow: 'legacy',
+      key: packageKey(distro, 'legacy', inputs.version, packages)
+    }
   )
   core.endGroup()
 
-  requireHipcc(prefix)
-  return { root: prefix, cacheHit: false }
+  return { root: prefix, cacheHit }
 }

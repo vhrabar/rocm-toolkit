@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals'
+import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = {
   startGroup: jest.fn(),
@@ -22,10 +23,12 @@ const fsMock = {
   writeFileSync: jest.fn(),
   existsSync: jest.fn<(p: string) => boolean>(),
   mkdirSync: jest.fn(),
+  readdirSync: jest.fn<(p: string, o?: unknown) => string[]>(() => []),
   rmSync: jest.fn()
 }
 jest.unstable_mockModule('@actions/core', () => core)
 jest.unstable_mockModule('@actions/exec', () => execMock)
+jest.unstable_mockModule('@actions/cache', actionsCacheModule)
 // Hosted-runner path: not root, sudo available.
 jest.unstable_mockModule('@actions/io', () => ({
   which: jest.fn(async () => '/usr/bin/sudo')
@@ -39,6 +42,7 @@ const { installMultiArch } = await import('../../src/linux/index.js')
 const { apt, buildSources, isInstalled, keepDebsIn, upstreamVersion } =
   await import('../../src/linux/apt.js')
 const { downloadDir } = await import('../../src/linux/downloads.js')
+const { PACKAGE_CACHE, packageKey } = await import('../../src/cache.js')
 const { KEY_FINGERPRINT, parseFingerprints } =
   await import('../../src/linux/key.js')
 const { packageNames } = await import('../../src/linux/packages.js')
@@ -300,6 +304,135 @@ describe('installMultiArch', () => {
     await expect(installMultiArch(inputs, 'ubuntu2404', apt)).rejects.toThrow(
       /bin\/hipcc does not exist/
     )
+  })
+
+  describe('with a cache', () => {
+    const downloads = downloadDir()
+    const paths = [`${downloads}/*.deb`]
+    const key = packageKey('ubuntu2404', 'apt', '10.1.0', [
+      'amdrocm-core-dev10.1-gfx1200'
+    ])
+    const order = (mock: { mock: { invocationCallOrder: number[] } }): number =>
+      mock.mock.invocationCallOrder[0] ?? 0
+    const execOrder = (match: (args: string[]) => boolean): number[] =>
+      execMock.exec.mock.calls.flatMap(([, args], i) =>
+        match(args ?? [])
+          ? [execMock.exec.mock.invocationCallOrder[i] ?? 0]
+          : []
+      )
+    const isInstall = (args: string[]): boolean =>
+      args.some((a) => a.startsWith('Dir::Cache::Archives='))
+    const isChown = (args: string[]): boolean => args[0] === 'chown'
+
+    beforeEach(() => {
+      fsMock.rmSync.mockReset()
+      fsMock.readdirSync.mockReturnValue(['amdrocm-core_10.1.0-3_amd64.deb'])
+    })
+
+    it('on a miss, restores, installs, then saves the .debs', async () => {
+      const cache = fakeCache()
+      const result = await installMultiArch(inputs, 'ubuntu2404', apt, cache)
+      expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: false })
+      expect(cache.restore).toHaveBeenCalledWith(paths, key)
+      expect(cache.save).toHaveBeenCalledWith(paths, key)
+
+      const [install] = execOrder(isInstall)
+      const [chown] = execOrder(isChown).slice(-1)
+      const lastRm = fsMock.rmSync.mock.invocationCallOrder.at(-1) ?? 0
+      expect(order(cache.restore)).toBeLessThan(install ?? 0)
+      // Saved once the runner user owns the files, before they are removed.
+      expect(order(cache.save)).toBeGreaterThan(chown ?? 0)
+      expect(order(cache.save)).toBeLessThan(lastRm)
+    })
+
+    it('on a hit, still installs, from the restored .debs, and does not save', async () => {
+      const cache = fakeCache({ hit: true })
+      const result = await installMultiArch(inputs, 'ubuntu2404', apt, cache)
+      expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: true })
+      expect(execOrder(isInstall)).toHaveLength(1)
+      expect(cache.save).not.toHaveBeenCalled()
+    })
+
+    it('saves nothing when nothing was downloaded', async () => {
+      fsMock.readdirSync.mockReturnValue(['lock', 'partial'])
+      const cache = fakeCache()
+      await installMultiArch(inputs, 'ubuntu2404', apt, cache)
+      expect(cache.save).not.toHaveBeenCalled()
+    })
+
+    it('saves nothing when the install fails', async () => {
+      execMock.exec.mockImplementation(async (_cmd, args = []) => {
+        if (isInstall(args)) throw new Error('apt-get failed')
+        return 0
+      })
+      const cache = fakeCache()
+      await expect(
+        installMultiArch(inputs, 'ubuntu2404', apt, cache)
+      ).rejects.toThrow('apt-get failed')
+      expect(cache.save).not.toHaveBeenCalled()
+    })
+
+    it('saves nothing when hipcc is missing afterwards', async () => {
+      fsMock.existsSync.mockReturnValue(false)
+      const cache = fakeCache()
+      await expect(
+        installMultiArch(inputs, 'ubuntu2404', apt, cache)
+      ).rejects.toThrow(/hipcc does not exist/)
+      expect(cache.save).not.toHaveBeenCalled()
+    })
+
+    it('saves nothing when the files cannot be taken back', async () => {
+      execMock.exec.mockImplementation(async (_cmd, args = []) => {
+        if (isChown(args)) throw new Error('chown failed')
+        return 0
+      })
+      const cache = fakeCache()
+      await installMultiArch(inputs, 'ubuntu2404', apt, cache)
+      expect(cache.save).not.toHaveBeenCalled()
+      expect(core.warning).toHaveBeenCalledWith(
+        expect.stringContaining('chown failed')
+      )
+    })
+
+    it('never touches the cache for a flow that is switched off', async () => {
+      PACKAGE_CACHE.apt = false
+      try {
+        const cache = fakeCache({ hit: true })
+        const result = await installMultiArch(inputs, 'ubuntu2404', apt, cache)
+        expect(result.cacheHit).toBe(false)
+        expect(cache.restore).not.toHaveBeenCalled()
+        expect(cache.save).not.toHaveBeenCalled()
+      } finally {
+        PACKAGE_CACHE.apt = true
+      }
+    })
+
+    it('never touches a disabled cache', async () => {
+      const cache = { ...fakeCache({ hit: true }), enabled: false }
+      await installMultiArch(inputs, 'ubuntu2404', apt, cache)
+      expect(cache.restore).not.toHaveBeenCalled()
+      expect(cache.save).not.toHaveBeenCalled()
+    })
+
+    it('keys on the resolved package list', async () => {
+      const cache = fakeCache()
+      await installMultiArch(
+        { ...inputs, gfx: ['gfx1200', 'gfx1100'] },
+        'ubuntu2404',
+        apt,
+        cache
+      )
+      const used = cache.restore.mock.calls[0]?.[1]
+      expect(used).not.toBe(key)
+      expect(used).toBe(
+        packageKey(
+          'ubuntu2404',
+          'apt',
+          '10.1.0',
+          packageNames('10.1.0', ['gfx1200', 'gfx1100'], ['dev'], 'apt')
+        )
+      )
+    })
   })
 
   describe('the download directory', () => {

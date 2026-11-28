@@ -1,4 +1,9 @@
-import { packageKey, tarballKey } from './cache.js'
+import {
+  PACKAGE_CACHE,
+  packageKey,
+  tarballKey,
+  type PackageFlow
+} from './cache.js'
 import { codenameFor, legacyPackages, listingUrl } from './linux/legacy.js'
 import { packageNames, repoUrl } from './linux/packages.js'
 import { linuxFamily, linuxTarballUrl } from './linux/tarball.js'
@@ -24,8 +29,12 @@ function safe(fn: () => string): string {
 export function describePlan(plan: Plan): string[] {
   const { inputs, platform, scheme } = plan
   const lines = [`ROCm:     ${inputs.version} (${scheme} flow)`]
-  const cacheLine = (key: () => string): string =>
-    `Cache:    ${inputs.useCache ? safe(key) : 'disabled (use-cache: false)'}`
+  const cacheLine = (key: () => string, flow?: PackageFlow): string => {
+    if (!inputs.useCache) return 'Cache:    disabled (use-cache: false)'
+    if (flow && !PACKAGE_CACHE[flow])
+      return `Cache:    not used for ${flow} installs (slower than downloading)`
+    return `Cache:    ${safe(key)}`
+  }
 
   if (platform.os === 'windows') {
     lines.push(`Platform: windows ${platform.arch}`)
@@ -66,8 +75,9 @@ export function describePlan(plan: Plan): string[] {
     const packages = legacyPackages(inputs.components)
     lines.push(`Packages: ${packages.join(' ')}`)
     lines.push(
-      cacheLine(() =>
-        packageKey(platform.distro, 'legacy', inputs.version, packages)
+      cacheLine(
+        () => packageKey(platform.distro, 'legacy', inputs.version, packages),
+        'legacy'
       )
     )
   } else {
@@ -98,7 +108,7 @@ export function describePlan(plan: Plan): string[] {
           inputs.version,
           packageNames(inputs.version, inputs.gfx, inputs.components, pm)
         )
-      })
+      }, pm)
     )
   }
   return lines

@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals'
+import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = {
   startGroup: jest.fn(),
@@ -24,10 +25,12 @@ const fsMock = {
   readFileSync: jest.fn<(p: string, enc: string) => string>(),
   existsSync: jest.fn<(p: string) => boolean>(),
   rmSync: jest.fn<(p: string, opts?: unknown) => void>(),
-  mkdirSync: jest.fn()
+  mkdirSync: jest.fn(),
+  readdirSync: jest.fn<(p: string, o?: unknown) => string[]>(() => [])
 }
 jest.unstable_mockModule('@actions/core', () => core)
 jest.unstable_mockModule('@actions/exec', () => execMock)
+jest.unstable_mockModule('@actions/cache', actionsCacheModule)
 // Hosted-runner path: not root, sudo available.
 jest.unstable_mockModule('@actions/io', () => ({
   which: jest.fn(async () => '/usr/bin/sudo')
@@ -39,6 +42,7 @@ jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
 const legacy = await import('../../src/linux/legacy.js')
 const { downloadDir } = await import('../../src/linux/downloads.js')
+const { packageKey } = await import('../../src/cache.js')
 
 const LISTING = `<html><body>
 <a href="https://rocm.docs.amd.com/en/latest/">docs</a>
@@ -215,6 +219,27 @@ describe('installLegacy', () => {
       force: true
     })
     expect(core.warning).not.toHaveBeenCalled()
+  })
+
+  it('restores and saves the .debs under the legacy key', async () => {
+    fsMock.readdirSync.mockReturnValue(['rocm-hip-runtime-dev_7.2.4_amd64.deb'])
+    const cache = fakeCache()
+    const result = await legacy.installLegacy(inputs, 'ubuntu2404', cache)
+    expect(result).toEqual({ root: '/opt/rocm-7.2.4', cacheHit: false })
+    const paths = [`${downloadDir()}/*.deb`]
+    const key = packageKey('ubuntu2404', 'legacy', '7.2.4', [
+      'rocm-hip-runtime-dev',
+      'libxml2'
+    ])
+    expect(cache.restore).toHaveBeenCalledWith(paths, key)
+    expect(cache.save).toHaveBeenCalledWith(paths, key)
+  })
+
+  it('reports a hit when the .debs came from the cache', async () => {
+    const cache = fakeCache({ hit: true })
+    const result = await legacy.installLegacy(inputs, 'ubuntu2404', cache)
+    expect(result.cacheHit).toBe(true)
+    expect(cache.save).not.toHaveBeenCalled()
   })
 
   it('installs ca-certificates first when it is missing', async () => {

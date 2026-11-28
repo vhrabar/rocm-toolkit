@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals'
+import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = { startGroup: jest.fn(), endGroup: jest.fn(), info: jest.fn() }
 const execMock = {
@@ -17,10 +18,12 @@ const fsMock = {
   writeFileSync: jest.fn(),
   existsSync: jest.fn<(p: string) => boolean>(),
   mkdirSync: jest.fn(),
+  readdirSync: jest.fn<(p: string, o?: unknown) => string[]>(() => []),
   rmSync: jest.fn()
 }
 jest.unstable_mockModule('@actions/core', () => core)
 jest.unstable_mockModule('@actions/exec', () => execMock)
+jest.unstable_mockModule('@actions/cache', actionsCacheModule)
 // Container path: root, no sudo.
 jest.unstable_mockModule('@actions/io', () => ({
   which: jest.fn(async () => '')
@@ -32,6 +35,7 @@ jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 const { buildRepoFile, dnf, ensureRpmPackages, keepRpmsIn } =
   await import('../../src/linux/dnf.js')
 const { downloadDir } = await import('../../src/linux/downloads.js')
+const { packageKey } = await import('../../src/cache.js')
 const { isRpmInstalled, missingRpms, rpmVersions } =
   await import('../../src/linux/rpm.js')
 const { installMultiArch } = await import('../../src/linux/index.js')
@@ -253,6 +257,18 @@ describe('installMultiArch with dnf', () => {
       ['-q', '--qf', '%{VERSION}\\n', 'amdrocm-core-devel10.1-gfx1200'],
       expect.anything()
     )
+  })
+
+  it('caches only the .rpms under the dnf key', async () => {
+    fsMock.readdirSync.mockReturnValue(['amdrocm-abc/packages/x.rpm'])
+    const cache = fakeCache()
+    await installMultiArch(inputs, 'rhel10', dnf, cache)
+    const paths = [`${DOWNLOADS}/*/packages/*.rpm`]
+    const key = packageKey('rhel10', 'dnf', '10.1.0', [
+      'amdrocm-core-devel10.1-gfx1200'
+    ])
+    expect(cache.restore).toHaveBeenCalledWith(paths, key)
+    expect(cache.save).toHaveBeenCalledWith(paths, key)
   })
 
   it('installs when gcc-c++ is missing, though ROCm is there', async () => {

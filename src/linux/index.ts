@@ -1,5 +1,11 @@
 import * as core from '@actions/core'
-import type { InstallResult } from '../cache.js'
+import {
+  cacheFor,
+  packageCache,
+  packageKey,
+  type Cache,
+  type InstallResult
+} from '../cache.js'
 import type { Inputs } from '../inputs.js'
 import { withDownloadDir } from './downloads.js'
 import { fetchCheckedKey } from './key.js'
@@ -35,7 +41,8 @@ export async function isAlreadyInstalled(
 export async function installMultiArch(
   inputs: Inputs,
   distro: string,
-  pm: PackageManager
+  pm: PackageManager,
+  cache: Cache = cacheFor(inputs)
 ): Promise<InstallResult> {
   const packages = packageNames(
     inputs.version,
@@ -58,9 +65,18 @@ export async function installMultiArch(
   core.endGroup()
 
   core.startGroup(`Install ${packages.join(' ')}`)
-  await withDownloadDir((downloadDir) => pm.install(packages, { downloadDir }))
+  const cacheHit = await withDownloadDir(
+    async (downloadDir) => {
+      await pm.install(packages, { downloadDir })
+      requireHipcc(prefix)
+    },
+    {
+      cache: packageCache(pm.kind, cache),
+      flow: pm.kind,
+      key: packageKey(distro, pm.kind, inputs.version, packages)
+    }
+  )
   core.endGroup()
 
-  requireHipcc(prefix)
-  return { root: prefix, cacheHit: false }
+  return { root: prefix, cacheHit }
 }

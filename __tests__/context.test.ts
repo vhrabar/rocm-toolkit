@@ -1,4 +1,4 @@
-import { packageKey } from '../src/cache.js'
+import { PACKAGE_CACHE, packageKey } from '../src/cache.js'
 import { describePlan, failureMessage } from '../src/context.js'
 import type { Plan } from '../src/main.js'
 
@@ -37,6 +37,17 @@ describe('describePlan', () => {
         -1
       )
     ).toBe('Cache:    disabled (use-cache: false)')
+  })
+
+  it('says when a package flow does not use the cache', () => {
+    PACKAGE_CACHE.apt = false
+    try {
+      expect(describePlan(multiarch).at(-1)).toBe(
+        'Cache:    not used for apt installs (slower than downloading)'
+      )
+    } finally {
+      PACKAGE_CACHE.apt = true
+    }
   })
 
   it('lists the installer listing and packages for the legacy flow', () => {
