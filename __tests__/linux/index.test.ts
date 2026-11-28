@@ -43,7 +43,7 @@ const { installMultiArch } = await import('../../src/linux/index.js')
 const { apt, buildSources, isInstalled, keepDebsIn, upstreamVersion } =
   await import('../../src/linux/apt.js')
 const { downloadDir } = await import('../../src/linux/downloads.js')
-const { PACKAGE_CACHE, packageKey } = await import('../../src/cache.js')
+const { packageKey } = await import('../../src/cache.js')
 const { KEY_FINGERPRINT, parseFingerprints } =
   await import('../../src/linux/key.js')
 const { packageNames } = await import('../../src/linux/packages.js')
@@ -393,19 +393,6 @@ describe('installMultiArch', () => {
       expect(core.warning).toHaveBeenCalledWith(
         expect.stringContaining('chown failed')
       )
-    })
-
-    it('never touches the cache for a flow that is switched off', async () => {
-      PACKAGE_CACHE.apt = false
-      try {
-        const cache = fakeCache({ hit: true })
-        const result = await installMultiArch(inputs, 'ubuntu2404', apt, cache)
-        expect(result.cacheHit).toBe(false)
-        expect(cache.restore).not.toHaveBeenCalled()
-        expect(cache.save).not.toHaveBeenCalled()
-      } finally {
-        PACKAGE_CACHE.apt = true
-      }
     })
 
     it('never touches a disabled cache', async () => {

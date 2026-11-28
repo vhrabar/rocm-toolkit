@@ -99,7 +99,7 @@ export function parseInputs(raw: RawInputs): Inputs {
     version,
     gfx: parseGfx(raw.gfx || 'all'),
     components: parseComponents(raw.components || 'dev'),
-    useCache: parseBoolean('use-cache', raw.useCache || 'true'),
+    useCache: parseBoolean('use-cache', raw.useCache || 'false'),
     logFileSuffix: suffix
   }
 }

@@ -1,9 +1,4 @@
-import {
-  PACKAGE_CACHE,
-  TARBALL_CACHE,
-  packageKey,
-  tarballKey
-} from './cache.js'
+import { packageKey, tarballKey } from './cache.js'
 import { codenameFor, legacyPackages, listingUrl } from './linux/legacy.js'
 import { packageNames, repoUrl } from './linux/packages.js'
 import { linuxFamily, linuxTarballUrl } from './linux/tarball.js'
@@ -29,13 +24,8 @@ function safe(fn: () => string): string {
 export function describePlan(plan: Plan): string[] {
   const { inputs, platform, scheme } = plan
   const lines = [`ROCm:     ${inputs.version} (${scheme} flow)`]
-  /** `used` is false for a flow that never caches; `flow` names it. */
-  const cacheLine = (key: () => string, flow = '', used = true): string => {
-    if (!inputs.useCache) return 'Cache:    disabled (use-cache: false)'
-    if (!used)
-      return `Cache:    not used for ${flow} installs (slower than downloading)`
-    return `Cache:    ${safe(key)}`
-  }
+  const cacheLine = (key: () => string): string =>
+    `Cache:    ${inputs.useCache ? safe(key) : 'disabled (use-cache: false)'}`
 
   if (platform.os === 'windows') {
     lines.push(`Platform: windows ${platform.arch}`)
@@ -43,10 +33,8 @@ export function describePlan(plan: Plan): string[] {
       `Tarball:  ${safe(() => tarballUrl(inputs.version, windowsFamily(inputs.gfx)))}`
     )
     lines.push(
-      cacheLine(
-        () => tarballKey('windows', windowsFamily(inputs.gfx), inputs.version),
-        'Windows tarball',
-        TARBALL_CACHE.windows
+      cacheLine(() =>
+        tarballKey('windows', windowsFamily(inputs.gfx), inputs.version)
       )
     )
     return lines
@@ -60,10 +48,8 @@ export function describePlan(plan: Plan): string[] {
       `Tarball:  ${safe(() => linuxTarballUrl(inputs.version, linuxFamily(inputs.gfx)))}`
     )
     lines.push(
-      cacheLine(
-        () => tarballKey('linux', linuxFamily(inputs.gfx), inputs.version),
-        'Linux tarball',
-        TARBALL_CACHE.linux
+      cacheLine(() =>
+        tarballKey('linux', linuxFamily(inputs.gfx), inputs.version)
       )
     )
     return lines
@@ -80,10 +66,8 @@ export function describePlan(plan: Plan): string[] {
     const packages = legacyPackages(inputs.components)
     lines.push(`Packages: ${packages.join(' ')}`)
     lines.push(
-      cacheLine(
-        () => packageKey(platform.distro, 'legacy', inputs.version, packages),
-        'legacy',
-        PACKAGE_CACHE.legacy
+      cacheLine(() =>
+        packageKey(platform.distro, 'legacy', inputs.version, packages)
       )
     )
   } else {
@@ -106,19 +90,15 @@ export function describePlan(plan: Plan): string[] {
       })}`
     )
     lines.push(
-      cacheLine(
-        () => {
-          if (!pm) throw new Error('no package manager detected')
-          return packageKey(
-            platform.distro,
-            pm,
-            inputs.version,
-            packageNames(inputs.version, inputs.gfx, inputs.components, pm)
-          )
-        },
-        pm,
-        pm ? PACKAGE_CACHE[pm] : true
-      )
+      cacheLine(() => {
+        if (!pm) throw new Error('no package manager detected')
+        return packageKey(
+          platform.distro,
+          pm,
+          inputs.version,
+          packageNames(inputs.version, inputs.gfx, inputs.components, pm)
+        )
+      })
     )
   }
   return lines

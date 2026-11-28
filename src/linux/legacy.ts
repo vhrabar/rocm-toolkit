@@ -5,7 +5,6 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import {
   cacheFor,
-  packageCache,
   packageKey,
   type Cache,
   type InstallResult
@@ -153,7 +152,7 @@ export async function installLegacy(
       requireHipcc(prefix)
     },
     {
-      cache: packageCache('legacy', cache),
+      cache,
       flow: 'legacy',
       key: packageKey(distro, 'legacy', inputs.version, packages)
     }

@@ -1,7 +1,6 @@
 import * as core from '@actions/core'
 import {
   cacheFor,
-  packageCache,
   packageKey,
   type Cache,
   type InstallResult
@@ -71,7 +70,7 @@ export async function installMultiArch(
       requireHipcc(prefix)
     },
     {
-      cache: packageCache(pm.kind, cache),
+      cache,
       flow: pm.kind,
       key: packageKey(distro, pm.kind, inputs.version, packages)
     }

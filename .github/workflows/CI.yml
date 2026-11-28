@@ -304,14 +304,13 @@ jobs:
             -DCMAKE_PREFIX_PATH="$env:ROCM_PATH" -DSMOKE_REQUIRE_LIBS=ON
           cmake --build build
 
-  cache-uncached:
-    name: Cache, uncached run on ${{ matrix.name }}
+  cache-cold:
+    name: Cache, cold run on ${{ matrix.name }}
     needs: check
     runs-on: ${{ matrix.runner }}
+    # An empty image runs the job on the runner itself.
     container:
       image: ${{ matrix.image }}
-      env:
-        PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     strategy:
       fail-fast: false
       matrix: &cache-matrix
@@ -319,29 +318,13 @@ jobs:
           - name: ubuntu-24.04 (apt)
             runner: ubuntu-24.04
             image: ''
-            gfx: gfx1200
             compile: true
-          - name: ubuntu-24.04 (legacy apt)
+          - name: fedora:43 (tarball)
             runner: ubuntu-24.04
-            image: ''
-            release: legacy
-            gfx: ''
-            compile: true
-          - name: almalinux:9 (dnf)
-            runner: ubuntu-24.04
-            image: 'almalinux:9'
-            gfx: gfx1200
+            image: 'fedora:43'
             setup: dnf -y install tar zstd
-            compile: true
-          - name: opensuse/leap:15.6 (zypper)
-            runner: ubuntu-24.04
-            image: 'opensuse/leap:15.6'
-            gfx: gfx1200
-            setup: zypper --non-interactive install tar gzip zstd
-            compile: true
     env:
-      RUN: uncached
-      USE_CACHE: 'false'
+      RUN: cold
       EXPECTED_HIT: 'false'
       SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}-${{ github.run_attempt }}
     defaults:
@@ -352,27 +335,18 @@ jobs:
         if: matrix.setup
         run: ${{ matrix.setup }}
       - uses: actions/checkout@v7.0.1
-      - name: Start the clock
-        run: echo "STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - name: Install ROCm
         id: rocm
         uses: ./
         with:
-          use-cache: ${{ env.USE_CACHE }}
-          version: ${{ needs.check.outputs[matrix.release || 'latest'] }}
-          gfx: ${{ matrix.gfx }}
-      - name: Report and check
+          use-cache: 'true'
+          version: ${{ needs.check.outputs.latest }}
+          gfx: gfx1200
+      - name: Check cache-hit
         env:
           CACHE_HIT: ${{ steps.rocm.outputs.cache-hit }}
-          NAME: ${{ matrix.name }}
         run: |
-          elapsed=$(( $(date +%s) - STARTED ))
-          {
-            echo "| Flow | Run | cache-hit | Install step |"
-            echo "| --- | --- | --- | --- |"
-            echo "| $NAME | $RUN | $CACHE_HIT | ${elapsed} s |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "$RUN run: cache-hit=$CACHE_HIT in ${elapsed} s"
+          echo "$RUN run: cache-hit=$CACHE_HIT"
           command -v hipcc
           if [ "$CACHE_HIT" != "$EXPECTED_HIT" ]; then
             echo "::error::Expected cache-hit=$EXPECTED_HIT on the $RUN run, got '$CACHE_HIT'."
@@ -382,41 +356,17 @@ jobs:
         if: env.RUN == 'warm' && matrix.compile
         run: hipcc .github/smoke/hello.hip -o hello --offload-arch=gfx1200
 
-  cache-cold:
-    name: Cache, cold run on ${{ matrix.name }}
-    needs: check
-    runs-on: ${{ matrix.runner }}
-    container:
-      image: ${{ matrix.image }}
-      env:
-        PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-    strategy:
-      fail-fast: false
-      matrix: *cache-matrix
-    env:
-      RUN: cold
-      USE_CACHE: 'true'
-      EXPECTED_HIT: 'false'
-      SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}-${{ github.run_attempt }}
-    defaults:
-      run:
-        shell: bash
-    steps: *cache-steps
-
   cache-warm:
     name: Cache, warm run on ${{ matrix.name }}
     needs: [check, cache-cold]
     runs-on: ${{ matrix.runner }}
     container:
       image: ${{ matrix.image }}
-      env:
-        PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     strategy:
       fail-fast: false
       matrix: *cache-matrix
     env:
       RUN: warm
-      USE_CACHE: 'true'
       EXPECTED_HIT: 'true'
       SETUP_ROCM_CACHE_SALT: ${{ github.run_id }}-${{ github.run_attempt }}
     defaults:
@@ -424,48 +374,9 @@ jobs:
         shell: bash
     steps: *cache-steps
 
-  cache-timings:
-    name: Compare uncached, cold and warm installs
-    needs: [cache-uncached, cache-cold, cache-warm]
-    if: always()
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: .nvmrc
-      - name: Timings
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          ATTEMPT: ${{ github.run_attempt }}
-        run: |
-          gh api --paginate \
-            "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
-            --jq '.jobs[]' |
-          node .github/scripts/cache-timings.ts
-      - name: Cache entry sizes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PREFIX: setup-rocm-v1-${{ github.run_id }}-${{ github.run_attempt }}-
-        run: |
-          {
-            echo "### Cache entries"
-            echo
-            echo "| Key | Size |"
-            echo "| --- | --- |"
-            gh cache list --key "$PREFIX" --limit 100 --json key,sizeInBytes \
-              --jq '.[] | "| \(.key) | \(.sizeInBytes / 1048576 | floor) MiB |"'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-
   cache-cleanup:
     name: Delete this run's cache entries
-    needs: [cache-warm, cache-timings]
+    needs: cache-warm
     if: always()
     runs-on: ubuntu-24.04
     permissions:
@@ -473,7 +384,7 @@ jobs:
     # Fork PRs get a read-only token; their entries age out on their own.
     continue-on-error: true
     steps:
-      - name: Delete entries salted with this run's id
+      - name: Delete entries salted with this run's id and attempt
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

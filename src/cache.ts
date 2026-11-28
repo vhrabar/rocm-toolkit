@@ -27,38 +27,6 @@ function keyPrefix(): string {
 /** The install flows that download packages: one per manager, plus legacy apt. */
 export type PackageFlow = PackageManagerKind | 'legacy'
 
-/**
- * Which package flows cache their downloads. Unpacking dominates a package
- * install, so caching only pays where it measured faster than downloading.
- */
-export const PACKAGE_CACHE: Record<PackageFlow, boolean> = {
-  apt: true,
-  dnf: true,
-  zypper: true,
-  legacy: true
-}
-
-/** `cache`, or `noCache` for a flow that does not cache its downloads. */
-export function packageCache(flow: PackageFlow, cache: Cache): Cache {
-  return PACKAGE_CACHE[flow] ? cache : noCache
-}
-
-/**
- * Which tarball flows cache the tarball. Off on both: a hit downloads the
- * cached copy, unpacks the cache archive and then extracts the tarball,
- * which measured slower on hosted runners than extracting AMD's download
- * as it streams in.
- */
-export const TARBALL_CACHE: Record<Os, boolean> = {
-  linux: false,
-  windows: false
-}
-
-/** `cache`, or `noCache` for a tarball flow that does not cache. */
-export function tarballCache(os: Os, cache: Cache): Cache {
-  return TARBALL_CACHE[os] ? cache : noCache
-}
-
 /** Key for a ROCm tarball, e.g. setup-rocm-v1-linux-gfx120X-all-10.1.0. */
 export function tarballKey(os: Os, family: string, version: string): string {
   return `${keyPrefix()}-${os}-${family}-${version}`

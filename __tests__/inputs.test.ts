@@ -76,7 +76,7 @@ describe('parseInputs', () => {
     })
     expect(result.gfx).toEqual([])
     expect(result.components).toEqual(['dev'])
-    expect(result.useCache).toBe(true)
+    expect(result.useCache).toBe(false)
   })
 
   it.each(['', '   '])('requires a version (%j)', (version) => {

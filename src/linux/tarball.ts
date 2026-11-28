@@ -3,7 +3,6 @@ import * as io from '@actions/io'
 import * as path from 'node:path'
 import {
   cacheFor,
-  tarballCache,
   tarballKey,
   type Cache,
   type InstallResult
@@ -114,7 +113,7 @@ export async function installLinuxTarball(
       join: path.posix.join
     },
     fetcher,
-    tarballCache('linux', cache)
+    cache
   )
   return { root: prefix, cacheHit }
 }

@@ -30653,7 +30653,7 @@ function parseInputs(raw) {
         version,
         gfx: parseGfx(raw.gfx || 'all'),
         components: parseComponents(raw.components || 'dev'),
-        useCache: parseBoolean('use-cache', raw.useCache || 'true'),
+        useCache: parseBoolean('use-cache', raw.useCache || 'false'),
         logFileSuffix: suffix
     };
 }
@@ -85004,34 +85004,6 @@ function keyPrefix() {
         ? `setup-rocm-${CACHE_VERSION}-${salt}`
         : `setup-rocm-${CACHE_VERSION}`;
 }
-/**
- * Which package flows cache their downloads. Unpacking dominates a package
- * install, so caching only pays where it measured faster than downloading.
- */
-const PACKAGE_CACHE = {
-    apt: true,
-    dnf: true,
-    zypper: true,
-    legacy: true
-};
-/** `cache`, or `noCache` for a flow that does not cache its downloads. */
-function packageCache(flow, cache) {
-    return PACKAGE_CACHE[flow] ? cache : noCache;
-}
-/**
- * Which tarball flows cache the tarball. Off on both: a hit downloads the
- * cached copy, unpacks the cache archive and then extracts the tarball,
- * which measured slower on hosted runners than extracting AMD's download
- * as it streams in.
- */
-const TARBALL_CACHE = {
-    linux: false,
-    windows: false
-};
-/** `cache`, or `noCache` for a tarball flow that does not cache. */
-function tarballCache(os, cache) {
-    return TARBALL_CACHE[os] ? cache : noCache;
-}
 /** Key for a ROCm tarball, e.g. setup-rocm-v1-linux-gfx120X-all-10.1.0. */
 function tarballKey(os, family, version) {
     return `${keyPrefix()}-${os}-${family}-${version}`;
@@ -85696,7 +85668,7 @@ async function installLegacy(inputs, distro, cache = cacheFor(inputs)) {
         // Before the save: only a working install is worth caching.
         requireHipcc(prefix);
     }, {
-        cache: packageCache('legacy', cache),
+        cache,
         flow: 'legacy',
         key: packageKey(distro, 'legacy', inputs.version, packages)
     });
@@ -86024,7 +85996,7 @@ async function installLinuxTarball(inputs, fetcher = linuxFetcher, cache = cache
         stamp: `${family} ${inputs.version}`,
         cacheKey: tarballKey('linux', family, inputs.version),
         join: path$2.posix.join
-    }, fetcher, tarballCache('linux', cache));
+    }, fetcher, cache);
     return { root: prefix, cacheHit };
 }
 
@@ -86064,7 +86036,7 @@ async function installWindows(inputs, fetcher = defaultFetcher, cache = cacheFor
         stamp,
         cacheKey: tarballKey('windows', family, inputs.version),
         join: path$2.win32.join
-    }, fetcher, tarballCache('windows', cache));
+    }, fetcher, cache);
     return { root: prefix, cacheHit };
 }
 
@@ -86087,24 +86059,17 @@ function safe(fn) {
 function describePlan(plan) {
     const { inputs, platform, scheme } = plan;
     const lines = [`ROCm:     ${inputs.version} (${scheme} flow)`];
-    /** `used` is false for a flow that never caches; `flow` names it. */
-    const cacheLine = (key, flow = '', used = true) => {
-        if (!inputs.useCache)
-            return 'Cache:    disabled (use-cache: false)';
-        if (!used)
-            return `Cache:    not used for ${flow} installs (slower than downloading)`;
-        return `Cache:    ${safe(key)}`;
-    };
+    const cacheLine = (key) => `Cache:    ${inputs.useCache ? safe(key) : 'disabled (use-cache: false)'}`;
     if (platform.os === 'windows') {
         lines.push(`Platform: windows ${platform.arch}`);
         lines.push(`Tarball:  ${safe(() => tarballUrl(inputs.version, windowsFamily(inputs.gfx)))}`);
-        lines.push(cacheLine(() => tarballKey('windows', windowsFamily(inputs.gfx), inputs.version), 'Windows tarball', TARBALL_CACHE.windows));
+        lines.push(cacheLine(() => tarballKey('windows', windowsFamily(inputs.gfx), inputs.version)));
         return lines;
     }
     if (platform.noPackageRepo) {
         lines.push(`Platform: linux ${platform.arch}, no AMD package repo (tarball)`);
         lines.push(`Tarball:  ${safe(() => linuxTarballUrl(inputs.version, linuxFamily(inputs.gfx)))}`);
-        lines.push(cacheLine(() => tarballKey('linux', linuxFamily(inputs.gfx), inputs.version), 'Linux tarball', TARBALL_CACHE.linux));
+        lines.push(cacheLine(() => tarballKey('linux', linuxFamily(inputs.gfx), inputs.version)));
         return lines;
     }
     lines.push(`Platform: linux ${platform.arch}, ${platform.distro} ` +
@@ -86113,7 +86078,7 @@ function describePlan(plan) {
         lines.push(`Installer from: ${safe(() => listingUrl(inputs.version, codenameFor(platform.distro)))}`);
         const packages = legacyPackages(inputs.components);
         lines.push(`Packages: ${packages.join(' ')}`);
-        lines.push(cacheLine(() => packageKey(platform.distro, 'legacy', inputs.version, packages), 'legacy', PACKAGE_CACHE.legacy));
+        lines.push(cacheLine(() => packageKey(platform.distro, 'legacy', inputs.version, packages)));
     }
     else {
         const pm = platform.packageManager;
@@ -86131,7 +86096,7 @@ function describePlan(plan) {
             if (!pm)
                 throw new Error('no package manager detected');
             return packageKey(platform.distro, pm, inputs.version, packageNames(inputs.version, inputs.gfx, inputs.components, pm));
-        }, pm, pm ? PACKAGE_CACHE[pm] : true));
+        }));
     }
     return lines;
 }
@@ -86240,7 +86205,7 @@ async function installMultiArch(inputs, distro, pm, cache = cacheFor(inputs)) {
         await pm.install(packages, { downloadDir });
         requireHipcc(prefix);
     }, {
-        cache: packageCache(pm.kind, cache),
+        cache,
         flow: pm.kind,
         key: packageKey(distro, pm.kind, inputs.version, packages)
     });
