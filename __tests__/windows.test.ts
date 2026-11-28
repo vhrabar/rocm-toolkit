@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals'
 import { EventEmitter } from 'node:events'
-import { PassThrough } from 'node:stream'
+import { PassThrough, Readable } from 'node:stream'
+import { actionsCacheModule, fakeCache } from './helpers/fake-cache.js'
 import { fakeFetcher } from './helpers/fake-fetcher.js'
 
 const core = {
@@ -14,7 +15,8 @@ const fsMock = {
   readFileSync: jest.fn<(p: string, enc: string) => string>(),
   writeFileSync: jest.fn(),
   mkdirSync: jest.fn(),
-  rmSync: jest.fn()
+  rmSync: jest.fn(),
+  createReadStream: jest.fn<(p: string) => Readable>()
 }
 const spawnMock = jest.fn()
 jest.unstable_mockModule('node:child_process', () => ({
@@ -22,6 +24,7 @@ jest.unstable_mockModule('node:child_process', () => ({
   default: { spawn: spawnMock }
 }))
 jest.unstable_mockModule('@actions/core', () => core)
+jest.unstable_mockModule('@actions/cache', actionsCacheModule)
 jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
 const windows = await import('../src/windows.js')
@@ -120,7 +123,10 @@ describe('installWindows', () => {
     fsMock.existsSync.mockReturnValue(true)
     fsMock.readFileSync.mockReturnValue('gfx120X-all 10.1.0\n')
     const { fetcher } = fakeFetcher({})
-    expect((await windows.installWindows(inputs, fetcher)).root).toBe(PREFIX)
+    expect(await windows.installWindows(inputs, fetcher)).toEqual({
+      root: PREFIX,
+      cacheHit: true
+    })
     expect(fetcher.get).not.toHaveBeenCalled()
     expect(fsMock.rmSync).not.toHaveBeenCalled()
   })
@@ -140,6 +146,29 @@ describe('installWindows', () => {
       force: true
     })
     expect(fetcher.get).toHaveBeenCalledTimes(1)
+  })
+
+  it('restores the tarball from the Windows cache key', async () => {
+    let extracted = false
+    fsMock.existsSync.mockImplementation((p) => extracted && p === HIPCC)
+    const { fetcher } = fakeFetcher({})
+    fetcher.spawnTar.mockImplementationOnce(() => {
+      extracted = true
+      const stdin = new PassThrough()
+      stdin.resume()
+      return { stdin, done: new Promise<void>((r) => stdin.on('end', r)) }
+    })
+    const cache = fakeCache({ hit: true })
+    process.env['RUNNER_TEMP'] = 'D:\\a\\_temp'
+    fsMock.createReadStream.mockReturnValueOnce(Readable.from(['cached']))
+    await expect(
+      windows.installWindows(inputs, fetcher, cache)
+    ).resolves.toEqual({ root: PREFIX, cacheHit: true })
+    expect(cache.restore).toHaveBeenCalledWith(
+      ['D:\\a\\_temp\\therock-dist-windows-gfx120X-all-10.1.0.tar.gz'],
+      'setup-rocm-v1-windows-gfx120X-all-10.1.0'
+    )
+    expect(fetcher.get).not.toHaveBeenCalled()
   })
 
   it('fails when hipcc.exe is missing after extraction', async () => {

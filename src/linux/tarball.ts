@@ -1,7 +1,12 @@
 import * as core from '@actions/core'
 import * as io from '@actions/io'
 import * as path from 'node:path'
-import type { InstallResult } from '../cache.js'
+import {
+  cacheFor,
+  tarballKey,
+  type Cache,
+  type InstallResult
+} from '../cache.js'
 import type { Inputs } from '../inputs.js'
 import {
   TARBALL_BASE,
@@ -80,7 +85,8 @@ export async function hostToolWarnings(): Promise<string[]> {
  */
 export async function installLinuxTarball(
   inputs: Inputs,
-  fetcher: Fetcher = linuxFetcher
+  fetcher: Fetcher = linuxFetcher,
+  cache: Cache = cacheFor(inputs)
 ): Promise<InstallResult> {
   const family = linuxFamily(inputs.gfx)
   const prefix = tarballPrefix(
@@ -97,15 +103,17 @@ export async function installLinuxTarball(
   }
   for (const warning of await hostToolWarnings()) core.warning(warning)
 
-  await installTarball(
+  const cacheHit = await installTarball(
     {
       url: linuxTarballUrl(inputs.version, family),
       prefix,
       hipcc: path.posix.join(prefix, 'bin', 'hipcc'),
       stamp: `${family} ${inputs.version}`,
+      cacheKey: tarballKey('linux', family, inputs.version),
       join: path.posix.join
     },
-    fetcher
+    fetcher,
+    cache
   )
-  return { root: prefix, cacheHit: false }
+  return { root: prefix, cacheHit }
 }

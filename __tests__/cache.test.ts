@@ -132,6 +132,13 @@ describe('actionsCache', () => {
     )
   })
 
+  it('is enabled only while the cache service is available', () => {
+    expect(actionsCache.enabled).toBe(true)
+    actionsCacheMock.isFeatureAvailable.mockReturnValue(false)
+    expect(actionsCache.enabled).toBe(false)
+    expect(noCache.enabled).toBe(false)
+  })
+
   it('does nothing when the cache service is unavailable', async () => {
     actionsCacheMock.isFeatureAvailable.mockReturnValue(false)
     await expect(actionsCache.restore(paths, key)).resolves.toBe(false)

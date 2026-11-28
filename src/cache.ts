@@ -44,6 +44,12 @@ export interface InstallResult {
  * throws: a cache problem must never fail the step.
  */
 export interface Cache {
+  /**
+   * Whether restore and save can do anything. False with `use-cache: false`
+   * or without a cache service, so callers can skip preparing what they
+   * would save.
+   */
+  readonly enabled: boolean
   /** Restore `paths` from `key`. True on an exact hit. */
   restore(paths: string[], key: string): Promise<boolean>
   /** Save `paths` under `key`. */
@@ -56,6 +62,10 @@ function describe(error: unknown): string {
 
 /** The GitHub Actions cache, with every failure turned into a warning. */
 export const actionsCache: Cache = {
+  get enabled() {
+    return cache.isFeatureAvailable()
+  },
+
   async restore(paths, key) {
     if (!cache.isFeatureAvailable()) {
       core.info('The Actions cache is not available on this runner.')
@@ -89,6 +99,7 @@ export const actionsCache: Cache = {
 
 /** Used with `use-cache: false`: never reads or writes the cache. */
 export const noCache: Cache = {
+  enabled: false,
   async restore() {
     return false
   },

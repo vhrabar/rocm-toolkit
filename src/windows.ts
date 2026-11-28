@@ -1,6 +1,11 @@
 import * as core from '@actions/core'
 import * as path from 'node:path'
-import type { InstallResult } from './cache.js'
+import {
+  cacheFor,
+  tarballKey,
+  type Cache,
+  type InstallResult
+} from './cache.js'
 import type { Inputs } from './inputs.js'
 import {
   TARBALL_BASE,
@@ -48,7 +53,8 @@ export const defaultFetcher: Fetcher = {
 /** Install the ROCm 10.x tarball on Windows. */
 export async function installWindows(
   inputs: Inputs,
-  fetcher: Fetcher = defaultFetcher
+  fetcher: Fetcher = defaultFetcher,
+  cache: Cache = cacheFor(inputs)
 ): Promise<InstallResult> {
   const family = windowsFamily(inputs.gfx)
   const prefix = windowsPrefix(inputs.version, process.env['SystemDrive'])
@@ -62,15 +68,17 @@ export async function installWindows(
     )
   }
 
-  await installTarball(
+  const cacheHit = await installTarball(
     {
       url: tarballUrl(inputs.version, family),
       prefix,
       hipcc,
       stamp,
+      cacheKey: tarballKey('windows', family, inputs.version),
       join: path.win32.join
     },
-    fetcher
+    fetcher,
+    cache
   )
-  return { root: prefix, cacheHit: false }
+  return { root: prefix, cacheHit }
 }
