@@ -22,6 +22,9 @@ export const ZYPPER_PREREQS: readonly string[] = ['ca-certificates', 'gpg2']
 
 /**
  * The repo definition for `distr'.
+ * `keeppackages=1` is what makes zypper
+ * leave the downloaded .rpms in `--pkg-cache-dir`;
+ * it deletes them otherwise.
  */
 export function buildRepoFile(distro: string): string {
   return [
@@ -34,6 +37,7 @@ export function buildRepoFile(distro: string): string {
     'gpgcheck=1',
     'repo_gpgcheck=1',
     'pkg_gpgcheck=1',
+    'keeppackages=1',
     ''
   ].join('\n')
 }
@@ -61,11 +65,13 @@ export const zypper: PackageManager = {
     await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH])
   },
 
-  async install(packages) {
+  async install(packages, { downloadDir } = {}) {
     // Fetch and verify the AMD metadata first - > fail signature
     await asRoot([...ZYPPER, 'refresh', REPO_ID])
     await asRoot([
       ...ZYPPER,
+      // Packages land in <dir>/<repo alias>/<arch>/.
+      ...(downloadDir ? ['--pkg-cache-dir', downloadDir] : []),
       'install',
       NO_RECOMMENDS,
       ...packages,

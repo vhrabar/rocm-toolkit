@@ -1,6 +1,11 @@
 import { jest } from '@jest/globals'
 
-const core = { startGroup: jest.fn(), endGroup: jest.fn(), info: jest.fn() }
+const core = {
+  startGroup: jest.fn(),
+  endGroup: jest.fn(),
+  info: jest.fn(),
+  warning: jest.fn()
+}
 const execMock = {
   exec: jest.fn<(cmd: string, args?: string[]) => Promise<number>>(),
   getExecOutput:
@@ -15,7 +20,9 @@ const execMock = {
 const tc = { downloadTool: jest.fn<(url: string) => Promise<string>>() }
 const fsMock = {
   writeFileSync: jest.fn(),
-  existsSync: jest.fn<(p: string) => boolean>()
+  existsSync: jest.fn<(p: string) => boolean>(),
+  mkdirSync: jest.fn(),
+  rmSync: jest.fn()
 }
 jest.unstable_mockModule('@actions/core', () => core)
 jest.unstable_mockModule('@actions/exec', () => execMock)
@@ -24,12 +31,14 @@ jest.unstable_mockModule('@actions/io', () => ({
   which: jest.fn(async () => '/usr/bin/sudo')
 }))
 jest.spyOn(process, 'getuid').mockReturnValue(1001)
+jest.spyOn(process, 'getgid').mockReturnValue(1001)
 jest.unstable_mockModule('@actions/tool-cache', () => tc)
 jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
 const { installMultiArch } = await import('../../src/linux/index.js')
-const { apt, buildSources, isInstalled, upstreamVersion } =
+const { apt, buildSources, isInstalled, keepDebsIn, upstreamVersion } =
   await import('../../src/linux/apt.js')
+const { downloadDir } = await import('../../src/linux/downloads.js')
 const { KEY_FINGERPRINT, parseFingerprints } =
   await import('../../src/linux/key.js')
 const { packageNames } = await import('../../src/linux/packages.js')
@@ -166,6 +175,17 @@ describe('parseFingerprints', () => {
   })
 })
 
+describe('keepDebsIn', () => {
+  it('points the archive cache at the directory and keeps the .debs', () => {
+    expect(keepDebsIn('/runner/_temp/pkgs')).toEqual([
+      '-o',
+      'Dir::Cache::Archives=/runner/_temp/pkgs',
+      '-o',
+      'APT::Keep-Downloaded-Packages=true'
+    ])
+  })
+})
+
 describe('installMultiArch', () => {
   const inputs = {
     version: '10.1.0',
@@ -211,15 +231,24 @@ describe('installMultiArch', () => {
       '/etc/apt/keyrings/amdrocm.gpg',
       '/tmp/key.gpg'
     ])
+    const downloads = downloadDir()
     expect(calls).toContainEqual([
       'sudo',
       'env',
       'DEBIAN_FRONTEND=noninteractive',
       'apt-get',
+      ...keepDebsIn(downloads),
       'install',
       '-y',
       '--no-install-recommends',
       'amdrocm-core-dev10.1-gfx1200'
+    ])
+    expect(calls.at(-1)).toEqual([
+      'sudo',
+      'chown',
+      '-R',
+      '1001:1001',
+      downloads
     ])
     expect(fsMock.writeFileSync).toHaveBeenCalledWith(
       expect.stringContaining('amdrocm.sources'),
@@ -271,6 +300,74 @@ describe('installMultiArch', () => {
     await expect(installMultiArch(inputs, 'ubuntu2404', apt)).rejects.toThrow(
       /bin\/hipcc does not exist/
     )
+  })
+
+  describe('the download directory', () => {
+    const downloads = downloadDir()
+    const execCalls = (): string[][] =>
+      execMock.exec.mock.calls.map(([cmd, args]) => [cmd, ...(args ?? [])])
+    const chown = ['sudo', 'chown', '-R', '1001:1001', downloads]
+
+    beforeEach(() => {
+      fsMock.rmSync.mockReset()
+    })
+
+    it('starts empty and is removed afterwards', async () => {
+      await installMultiArch(inputs, 'ubuntu2404', apt)
+      expect(fsMock.rmSync).toHaveBeenCalledTimes(2)
+      expect(fsMock.rmSync).toHaveBeenCalledWith(downloads, {
+        recursive: true,
+        force: true
+      })
+      const [firstRm] = fsMock.rmSync.mock.invocationCallOrder
+      const [mkdir] = fsMock.mkdirSync.mock.invocationCallOrder.slice(-1)
+      expect(firstRm).toBeLessThan(mkdir ?? 0)
+    })
+
+    it('is handed back and removed when the install fails', async () => {
+      execMock.exec.mockImplementation(async (_cmd, args = []) => {
+        if (args.some((a) => a.startsWith('Dir::Cache::Archives=')))
+          throw new Error('apt-get failed')
+        return 0
+      })
+      await expect(installMultiArch(inputs, 'ubuntu2404', apt)).rejects.toThrow(
+        'apt-get failed'
+      )
+      expect(execCalls().at(-1)).toEqual(chown)
+      expect(fsMock.rmSync).toHaveBeenCalledTimes(2)
+    })
+
+    it('takes back a directory root left behind before emptying it', async () => {
+      fsMock.rmSync.mockImplementationOnce(() => {
+        throw Object.assign(new Error('EACCES'), { code: 'EACCES' })
+      })
+      await installMultiArch(inputs, 'ubuntu2404', apt)
+      const calls = execCalls()
+      const install = calls.findIndex((c) =>
+        c.some((a) => a.startsWith('Dir::Cache::Archives='))
+      )
+      const chowns = calls.flatMap((c, i) =>
+        JSON.stringify(c) === JSON.stringify(chown) ? [i] : []
+      )
+      // Once before the install so the old directory can go, once after.
+      expect(chowns).toHaveLength(2)
+      expect(chowns[0]).toBeLessThan(install)
+      expect(chowns[1]).toBeGreaterThan(install)
+      expect(fsMock.rmSync).toHaveBeenCalledTimes(3)
+    })
+
+    it('only warns when it cannot be removed', async () => {
+      execMock.exec.mockImplementation(async (cmd, args = []) => {
+        if (cmd === 'sudo' && args[0] === 'chown')
+          throw new Error('chown failed')
+        return 0
+      })
+      const result = await installMultiArch(inputs, 'ubuntu2404', apt)
+      expect(result.cacheHit).toBe(false)
+      expect(core.warning).toHaveBeenCalledWith(
+        expect.stringContaining('chown failed')
+      )
+    })
   })
 
   describe('on a runner where ROCm is already installed', () => {

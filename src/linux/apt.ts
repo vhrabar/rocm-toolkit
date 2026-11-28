@@ -74,6 +74,21 @@ export async function ensurePackages(
   ])
 }
 
+/**
+ * apt-get options that keep the .debs in `dir`. apt creates `dir/partial`
+ * itself, owned by its `_apt` sandbox user. A custom directory is also
+ * out of reach of the docker-clean hook in Ubuntu images, which deletes
+ * /var/cache/apt/archives/*.deb after every install.
+ */
+export function keepDebsIn(dir: string): string[] {
+  return [
+    '-o',
+    `Dir::Cache::Archives=${dir}`,
+    '-o',
+    'APT::Keep-Downloaded-Packages=true'
+  ]
+}
+
 export function buildSources(distro: string): string {
   return [
     'Types: deb',
@@ -116,10 +131,11 @@ export const apt: PackageManager = {
     await asRoot(['install', '-m', '0644', tmp, SOURCES_PATH])
   },
 
-  async install(packages) {
+  async install(packages, { downloadDir } = {}) {
     await asRoot([...APT_GET, 'update'])
     await asRoot([
       ...APT_GET,
+      ...(downloadDir ? keepDebsIn(downloadDir) : []),
       'install',
       '-y',
       '--no-install-recommends',

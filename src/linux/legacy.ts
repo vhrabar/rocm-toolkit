@@ -6,7 +6,8 @@ import * as path from 'node:path'
 import type { InstallResult } from '../cache.js'
 import type { Component, Inputs } from '../inputs.js'
 import { parseVersion } from '../versions.js'
-import { APT_GET, debVersions, ensurePackages } from './apt.js'
+import { APT_GET, debVersions, ensurePackages, keepDebsIn } from './apt.js'
+import { withDownloadDir } from './downloads.js'
 import { hasHipcc, requireHipcc } from './prefix.js'
 import { asRoot } from './root.js'
 
@@ -131,13 +132,16 @@ export async function installLegacy(
   core.endGroup()
 
   core.startGroup(`Install ${packages.join(' ')}`)
-  await asRoot([
-    ...APT_GET,
-    'install',
-    '-y',
-    '--no-install-recommends',
-    ...packages
-  ])
+  await withDownloadDir((dir) =>
+    asRoot([
+      ...APT_GET,
+      ...keepDebsIn(dir),
+      'install',
+      '-y',
+      '--no-install-recommends',
+      ...packages
+    ])
+  )
   core.endGroup()
 
   requireHipcc(prefix)

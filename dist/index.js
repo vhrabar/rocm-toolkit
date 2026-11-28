@@ -85345,6 +85345,17 @@ async function asRoot(args) {
     else
         await exec('sudo', args);
 }
+/**
+ * Give `dir` and everything in it to the user this action runs as, after a
+ * package manager running as root wrote there. Nothing to do as root.
+ */
+async function reclaim(dir) {
+    const uid = process.getuid?.();
+    const gid = process.getgid?.();
+    if (uid === undefined || gid === undefined || uid === 0)
+        return;
+    await asRoot(['chown', '-R', `${uid}:${gid}`, dir]);
+}
 
 const KEYRING_PATH = '/etc/apt/keyrings/amdrocm.gpg';
 const SOURCES_PATH = '/etc/apt/sources.list.d/amdrocm.sources';
@@ -85400,6 +85411,20 @@ async function ensurePackages(packages) {
         ...missing
     ]);
 }
+/**
+ * apt-get options that keep the .debs in `dir`. apt creates `dir/partial`
+ * itself, owned by its `_apt` sandbox user. A custom directory is also
+ * out of reach of the docker-clean hook in Ubuntu images, which deletes
+ * /var/cache/apt/archives/*.deb after every install.
+ */
+function keepDebsIn(dir) {
+    return [
+        '-o',
+        `Dir::Cache::Archives=${dir}`,
+        '-o',
+        'APT::Keep-Downloaded-Packages=true'
+    ];
+}
 function buildSources(distro) {
     return [
         'Types: deb',
@@ -85434,10 +85459,11 @@ const apt = {
         fs$1.writeFileSync(tmp, buildSources(distro));
         await asRoot(['install', '-m', '0644', tmp, SOURCES_PATH]);
     },
-    async install(packages) {
+    async install(packages, { downloadDir } = {}) {
         await asRoot([...APT_GET, 'update']);
         await asRoot([
             ...APT_GET,
+            ...(downloadDir ? keepDebsIn(downloadDir) : []),
             'install',
             '-y',
             '--no-install-recommends',
@@ -85445,6 +85471,45 @@ const apt = {
         ]);
     }
 };
+
+/**
+ * Where the package manager puts the packages it downloads. It is under
+ * RUNNER_TEMP, so the runner removes it even if this action cannot.
+ */
+function downloadDir() {
+    return path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), 'setup-rocm-pkgs');
+}
+const remove = (dir) => fs$1.rmSync(dir, { recursive: true, force: true });
+/**
+ * Run `install` with an empty download directory, then hand the directory
+ * back to the runner user and remove it. The package manager runs as root,
+ * so what it leaves there is root's until `reclaim` changes that.
+ */
+async function withDownloadDir(install) {
+    const dir = downloadDir();
+    try {
+        remove(dir);
+    }
+    catch {
+        // Left behind as root's by a run that was cancelled mid-install.
+        await reclaim(dir);
+        remove(dir);
+    }
+    fs$1.mkdirSync(dir, { recursive: true });
+    try {
+        return await install(dir);
+    }
+    finally {
+        try {
+            await reclaim(dir);
+            remove(dir);
+        }
+        catch (error) {
+            const reason = error instanceof Error ? error.message : String(error);
+            warning(`Could not remove the downloaded packages in ${dir}: ${reason}`);
+        }
+    }
+}
 
 const LEGACY_BASE = 'https://repo.radeon.com/amdgpu-install';
 /** Ubuntu repo path segment -> codename used by repo.radeon.com. */
@@ -85540,13 +85605,14 @@ async function installLegacy(inputs, distro) {
     await asRoot([...APT_GET, 'update']);
     endGroup();
     startGroup(`Install ${packages.join(' ')}`);
-    await asRoot([
+    await withDownloadDir((dir) => asRoot([
         ...APT_GET,
+        ...keepDebsIn(dir),
         'install',
         '-y',
         '--no-install-recommends',
         ...packages
-    ]);
+    ]));
     endGroup();
     requireHipcc(prefix);
     return { root: prefix, cacheHit: false };
@@ -86077,7 +86143,7 @@ async function installMultiArch(inputs, distro, pm) {
     await pm.addRepo(distro, await fetchCheckedKey());
     endGroup();
     startGroup(`Install ${packages.join(' ')}`);
-    await pm.install(packages);
+    await withDownloadDir((downloadDir) => pm.install(packages, { downloadDir }));
     endGroup();
     requireHipcc(prefix);
     return { root: prefix, cacheHit: false };
@@ -86136,6 +86202,14 @@ async function ensureRpmPackages(packages) {
     info(`Installing missing prerequisites: ${missing.join(' ')}`);
     await asRoot([...DNF, 'install', NO_WEAK_DEPS, ...missing]);
 }
+/**
+ * dnf options that keep the .rpms in `dir`, under
+ * `<repo id>-<hash>/packages/`. Repo metadata goes there too, so makecache
+ * and install must both get them. dnf 4 and dnf 5 both take these names.
+ */
+function keepRpmsIn(dir) {
+    return ['--setopt=keepcache=True', `--setopt=cachedir=${dir}`];
+}
 /** The .repo file for `distro` (e.g. rhel9), with both signature checks on. */
 function buildRepoFile$1(distro) {
     return [
@@ -86163,11 +86237,13 @@ const dnf = {
         fs$1.writeFileSync(tmp, buildRepoFile$1(distro));
         await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH$1]);
     },
-    async install(packages) {
+    async install(packages, { downloadDir } = {}) {
+        const keep = downloadDir ? keepRpmsIn(downloadDir) : [];
         // Fetch and verify the AMD metadata first -> chech signature
-        await asRoot([...DNF, 'makecache', '--repo', REPO_ID$1]);
+        await asRoot([...DNF, ...keep, 'makecache', '--repo', REPO_ID$1]);
         await asRoot([
             ...DNF,
+            ...keep,
             'install',
             NO_WEAK_DEPS,
             ...packages,
@@ -86188,6 +86264,9 @@ const NO_RECOMMENDS = '--no-recommends';
 const ZYPPER_PREREQS = ['ca-certificates', 'gpg2'];
 /**
  * The repo definition for `distr'.
+ * `keeppackages=1` is what makes zypper
+ * leave the downloaded .rpms in `--pkg-cache-dir`;
+ * it deletes them otherwise.
  */
 function buildRepoFile(distro) {
     return [
@@ -86200,6 +86279,7 @@ function buildRepoFile(distro) {
         'gpgcheck=1',
         'repo_gpgcheck=1',
         'pkg_gpgcheck=1',
+        'keeppackages=1',
         ''
     ].join('\n');
 }
@@ -86220,11 +86300,13 @@ const zypper = {
         fs$1.writeFileSync(tmp, buildRepoFile(distro));
         await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH]);
     },
-    async install(packages) {
+    async install(packages, { downloadDir } = {}) {
         // Fetch and verify the AMD metadata first - > fail signature
         await asRoot([...ZYPPER, 'refresh', REPO_ID]);
         await asRoot([
             ...ZYPPER,
+            // Packages land in <dir>/<repo alias>/<arch>/.
+            ...(downloadDir ? ['--pkg-cache-dir', downloadDir] : []),
             'install',
             NO_RECOMMENDS,
             ...packages,

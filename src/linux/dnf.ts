@@ -34,6 +34,15 @@ export async function ensureRpmPackages(
   await asRoot([...DNF, 'install', NO_WEAK_DEPS, ...missing])
 }
 
+/**
+ * dnf options that keep the .rpms in `dir`, under
+ * `<repo id>-<hash>/packages/`. Repo metadata goes there too, so makecache
+ * and install must both get them. dnf 4 and dnf 5 both take these names.
+ */
+export function keepRpmsIn(dir: string): string[] {
+  return ['--setopt=keepcache=True', `--setopt=cachedir=${dir}`]
+}
+
 /** The .repo file for `distro` (e.g. rhel9), with both signature checks on. */
 export function buildRepoFile(distro: string): string {
   return [
@@ -69,11 +78,13 @@ export const dnf: PackageManager = {
     await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH])
   },
 
-  async install(packages) {
+  async install(packages, { downloadDir } = {}) {
+    const keep = downloadDir ? keepRpmsIn(downloadDir) : []
     // Fetch and verify the AMD metadata first -> chech signature
-    await asRoot([...DNF, 'makecache', '--repo', REPO_ID])
+    await asRoot([...DNF, ...keep, 'makecache', '--repo', REPO_ID])
     await asRoot([
       ...DNF,
+      ...keep,
       'install',
       NO_WEAK_DEPS,
       ...packages,

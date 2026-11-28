@@ -24,3 +24,14 @@ export async function asRoot(args: string[]): Promise<void> {
   if ((await resolveElevation()) === 'direct') await exec.exec(cmd, rest)
   else await exec.exec('sudo', args)
 }
+
+/**
+ * Give `dir` and everything in it to the user this action runs as, after a
+ * package manager running as root wrote there. Nothing to do as root.
+ */
+export async function reclaim(dir: string): Promise<void> {
+  const uid = process.getuid?.()
+  const gid = process.getgid?.()
+  if (uid === undefined || gid === undefined || uid === 0) return
+  await asRoot(['chown', '-R', `${uid}:${gid}`, dir])
+}

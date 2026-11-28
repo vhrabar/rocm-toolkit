@@ -1,5 +1,13 @@
 import type { PackageManagerKind } from '../platform.js'
 
+export interface InstallOptions {
+  /**
+   * Keep the downloaded packages in this directory instead of the system
+   * cache. It must exist; it is left owned by root.
+   */
+  readonly downloadDir?: string
+}
+
 /**
  * What differs between distros when installing from the AMD package repo.
  * Everything else (key check, package names, prefix) is shared.
@@ -18,5 +26,5 @@ export interface PackageManager {
   /** Trust the checked key file and register the repo for `distro`. */
   addRepo(distro: string, keyFile: string): Promise<void>
   /** Refresh metadata and install `packages`. */
-  install(packages: readonly string[]): Promise<void>
+  install(packages: readonly string[], options?: InstallOptions): Promise<void>
 }

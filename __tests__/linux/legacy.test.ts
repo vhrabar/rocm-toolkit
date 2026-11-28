@@ -23,7 +23,8 @@ const tc = {
 const fsMock = {
   readFileSync: jest.fn<(p: string, enc: string) => string>(),
   existsSync: jest.fn<(p: string) => boolean>(),
-  rmSync: jest.fn<(p: string, opts?: unknown) => void>()
+  rmSync: jest.fn<(p: string, opts?: unknown) => void>(),
+  mkdirSync: jest.fn()
 }
 jest.unstable_mockModule('@actions/core', () => core)
 jest.unstable_mockModule('@actions/exec', () => execMock)
@@ -32,10 +33,12 @@ jest.unstable_mockModule('@actions/io', () => ({
   which: jest.fn(async () => '/usr/bin/sudo')
 }))
 jest.spyOn(process, 'getuid').mockReturnValue(1001)
+jest.spyOn(process, 'getgid').mockReturnValue(1001)
 jest.unstable_mockModule('@actions/tool-cache', () => tc)
 jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
 const legacy = await import('../../src/linux/legacy.js')
+const { downloadDir } = await import('../../src/linux/downloads.js')
 
 const LISTING = `<html><body>
 <a href="https://rocm.docs.amd.com/en/latest/">docs</a>
@@ -188,18 +191,29 @@ describe('installLegacy', () => {
     )
     const calls = execMock.exec.mock.calls.map(([c, a]) => [c, ...(a ?? [])])
     const apt = ['sudo', 'env', 'DEBIAN_FRONTEND=noninteractive', 'apt-get']
+    const downloads = downloadDir()
     expect(calls).toEqual([
       [...apt, 'install', '-y', debPath],
       [...apt, 'update'],
       [
         ...apt,
+        '-o',
+        `Dir::Cache::Archives=${downloads}`,
+        '-o',
+        'APT::Keep-Downloaded-Packages=true',
         'install',
         '-y',
         '--no-install-recommends',
         'rocm-hip-runtime-dev',
         'libxml2'
-      ]
+      ],
+      // apt wrote there as root; hand it back so it can be removed.
+      ['sudo', 'chown', '-R', '1001:1001', downloads]
     ])
+    expect(fsMock.rmSync).toHaveBeenLastCalledWith(downloads, {
+      recursive: true,
+      force: true
+    })
     expect(core.warning).not.toHaveBeenCalled()
   })
 

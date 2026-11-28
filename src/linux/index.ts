@@ -1,6 +1,7 @@
 import * as core from '@actions/core'
 import type { InstallResult } from '../cache.js'
 import type { Inputs } from '../inputs.js'
+import { withDownloadDir } from './downloads.js'
 import { fetchCheckedKey } from './key.js'
 import { packageNames } from './packages.js'
 import { hasHipcc, installPrefix, requireHipcc } from './prefix.js'
@@ -57,7 +58,7 @@ export async function installMultiArch(
   core.endGroup()
 
   core.startGroup(`Install ${packages.join(' ')}`)
-  await pm.install(packages)
+  await withDownloadDir((downloadDir) => pm.install(packages, { downloadDir }))
   core.endGroup()
 
   requireHipcc(prefix)
