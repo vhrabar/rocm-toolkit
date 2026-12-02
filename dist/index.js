@@ -85270,6 +85270,7 @@ class InstallLog {
     fd;
     file;
     lines = [];
+    count = 0;
     /** The last line of the previous chunk, until its newline arrives. */
     partial = '';
     constructor(keep = TAIL_LINES) {
@@ -85308,6 +85309,18 @@ class InstallLog {
     section(title) {
         this.line(`==== ${title} (${new Date().toISOString()}) ====`);
     }
+    /** Complete lines logged so far, including those no longer in the tail. */
+    get lineCount() {
+        return this.count;
+    }
+    /**
+     * The lines logged after the first `mark` lines (a past `lineCount`),
+     * at most the last `n` of them.
+     */
+    linesSince(mark, n = this.keep) {
+        const after = this.count - mark + (this.partial ? 1 : 0);
+        return after <= 0 ? [] : this.tail(Math.min(n, after));
+    }
     /** The last `n` lines logged, oldest first. */
     tail(n = this.keep) {
         const all = this.partial ? [...this.lines, this.partial] : this.lines;
@@ -85330,6 +85343,7 @@ class InstallLog {
     }
     remember(line) {
         this.lines.push(line);
+        this.count++;
         if (this.lines.length > this.keep)
             this.lines.shift();
     }
@@ -86307,12 +86321,148 @@ function describePlan(plan) {
     }
     return lines;
 }
-/** The step's failure message: the error +plan. */
-function failureMessage(error, plan) {
+/** Lines of the install log shown in a failure message. */
+const LOG_TAIL_LINES = 60;
+/**
+ * Longer lines are cut, so the message stays well under the size GitHub
+ * shows for an annotation (about 64 KB) whatever the output looked like.
+ */
+const MAX_LINE = 300;
+function clip(line) {
+    return line.length > MAX_LINE ? `${line.slice(0, MAX_LINE)}…` : line;
+}
+const lineCount = (n) => (n === 1 ? 'line' : `${n} lines`);
+function block(header, lines) {
+    return lines.length === 0 ? [] : ['', header, ...lines.map(clip)];
+}
+/**
+ * The step's failure message: the error, the plan and, when the install got
+ * that far, the end of the install log and of the system logs, so the
+ * failure can be diagnosed without re-running with debug logging on.
+ */
+function failureMessage(error, plan, diagnostics) {
     const message = error instanceof Error ? error.message : String(error);
     if (!plan)
         return message;
-    return [message, '', 'Install context:', ...describePlan(plan)].join('\n');
+    const lines = [message, '', 'Install context:', ...describePlan(plan)];
+    if (diagnostics) {
+        const { logTail, logFile, systemLogs } = diagnostics;
+        const tail = logTail.slice(-LOG_TAIL_LINES);
+        const where = logFile ? ` (full log: ${logFile}, output log-file)` : '';
+        lines.push(...block(`Last ${lineCount(tail.length)} of the install log${where}:`, tail));
+        for (const { path, lines: added } of systemLogs) {
+            lines.push(...block(`Last ${lineCount(added.length)} added to ${path}:`, added));
+        }
+    }
+    return lines.join('\n');
+}
+
+/** Lines of each system log shown in a failure message. */
+const SYSTEM_LOG_LINES = 40;
+/** At most this much of a system log is read, from its end. */
+const MAX_READ = 256 * 1024;
+/**
+ * The package manager's own logs. term.log has dpkg's maintainer-script
+ * output, which apt-get prints only in part. dnf 5 (Fedora 41+, EL 10)
+ * writes dnf5.log instead of dnf.log.
+ */
+function systemLogPaths(platform) {
+    if (platform.os !== 'linux' || platform.noPackageRepo)
+        return [];
+    switch (platform.packageManager) {
+        case 'apt':
+            return ['/var/log/apt/term.log'];
+        case 'dnf':
+            return ['/var/log/dnf5.log', '/var/log/dnf.log'];
+        default:
+            return [];
+    }
+}
+/**
+ * Note how long each system log is before the install, so a failure shows
+ * only what this run added, not what the image build left there. stat needs
+ * no read permission, so this works for root-only term.log too.
+ */
+function markSystemLogs(platform) {
+    return systemLogPaths(platform).map((path) => {
+        try {
+            return { path, size: fs$1.statSync(path).size };
+        }
+        catch {
+            return { path, size: 0 };
+        }
+    });
+}
+/** Read `path` from byte `start`, keeping at most the last MAX_READ bytes. */
+function readFrom(path, start) {
+    const fd = fs$1.openSync(path, 'r');
+    try {
+        const size = fs$1.fstatSync(fd).size;
+        const from = Math.max(start, size - MAX_READ);
+        const buffer = Buffer.alloc(Math.max(0, size - from));
+        fs$1.readSync(fd, buffer, 0, buffer.length, from);
+        return buffer.toString('utf8');
+    }
+    finally {
+        fs$1.closeSync(fd);
+    }
+}
+/**
+ * Read a root-only log (term.log is root:adm 0640) through sudo, without
+ * echoing anything to the step log. `-n`: never wait for a password.
+ */
+async function readAsRoot(path, start) {
+    if (process.getuid?.() === 0)
+        return undefined; // A direct read failed as root.
+    if (!(await which('sudo', false)))
+        return undefined;
+    const { exitCode, stdout } = await getExecOutput('sudo', ['-n', 'tail', '-c', `+${start + 1}`, path], { silent: true, ignoreReturnCode: true });
+    return exitCode === 0 ? stdout.slice(-MAX_READ) : undefined;
+}
+async function addedSince(mark) {
+    let size;
+    try {
+        size = fs$1.statSync(mark.path).size;
+    }
+    catch {
+        return undefined;
+    }
+    // Smaller than before: rotated during the run, so all of it is new.
+    const start = size < mark.size ? 0 : mark.size;
+    if (size === start)
+        return undefined;
+    try {
+        return readFrom(mark.path, start);
+    }
+    catch (error) {
+        const code = error.code;
+        if (code !== 'EACCES' && code !== 'EPERM')
+            return undefined;
+        return readAsRoot(mark.path, start);
+    }
+}
+/**
+ * The last lines each system log gained since `marks` were taken. Best
+ * effort: a missing, unchanged or unreadable log is left out, and this
+ * never throws, since it runs while reporting another failure.
+ */
+async function systemLogTails(marks, lines = SYSTEM_LOG_LINES) {
+    const tails = [];
+    for (const mark of marks) {
+        try {
+            const text = await addedSince(mark);
+            const kept = (text ?? '')
+                .split(/\r?\n/)
+                .filter((line) => line.trim().length > 0)
+                .slice(-lines);
+            if (kept.length > 0)
+                tails.push({ path: mark.path, lines: kept });
+        }
+        catch {
+            // Diagnostics only; the original error is what matters.
+        }
+    }
+    return tails;
 }
 
 function buildEnv(root, os) {
@@ -86762,12 +86912,24 @@ function openLog(plan) {
         log.line(line);
     return log;
 }
+/** What the install printed since the plan, for the failure message. */
+async function diagnose(log, planLines, marks) {
+    return {
+        logTail: log.linesSince(planLines, LOG_TAIL_LINES),
+        logFile: log.path,
+        systemLogs: await systemLogTails(marks)
+    };
+}
 async function run() {
     let plan;
     let log;
+    let planLines = 0;
+    let marks = [];
     try {
         plan = makePlan(readRawInputs(), () => detectPlatform(process.platform, os$1.arch(), () => fs$1.readFileSync('/etc/os-release', 'utf8')));
         log = openLog(plan);
+        planLines = log.lineCount;
+        marks = markSystemLogs(plan.platform);
         info(`Plan: ROCm ${plan.inputs.version} on ${plan.platform.os} ` +
             `(${plan.scheme}, gfx: ${plan.inputs.gfx.join(',') || 'all'})`);
         if (plan.platform.os === 'linux' && plan.platform.noPackageRepo) {
@@ -86797,7 +86959,8 @@ async function run() {
         throw new Error(`No install flow for ${plan.platform.os} / ${plan.scheme}.`);
     }
     catch (error) {
-        const message = failureMessage(error, plan);
+        const diagnostics = log ? await diagnose(log, planLines, marks) : undefined;
+        const message = failureMessage(error, plan, diagnostics);
         log?.section('Failed');
         log?.line(message);
         setFailed(message);

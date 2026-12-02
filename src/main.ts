@@ -3,7 +3,13 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import { cacheFor, type InstallResult } from './cache.js'
 import { parseInputs, type Inputs } from './inputs.js'
-import { describePlan, failureMessage } from './context.js'
+import {
+  LOG_TAIL_LINES,
+  describePlan,
+  failureMessage,
+  type Diagnostics
+} from './context.js'
+import { markSystemLogs, systemLogTails, type LogMark } from './diagnostics.js'
 import { applyEnv, buildEnv } from './env.js'
 import { installLegacy } from './linux/legacy.js'
 import { installMultiArch } from './linux/index.js'
@@ -97,9 +103,24 @@ export function openLog(plan: Plan): InstallLog {
   return log
 }
 
+/** What the install printed since the plan, for the failure message. */
+async function diagnose(
+  log: InstallLog,
+  planLines: number,
+  marks: readonly LogMark[]
+): Promise<Diagnostics> {
+  return {
+    logTail: log.linesSince(planLines, LOG_TAIL_LINES),
+    logFile: log.path,
+    systemLogs: await systemLogTails(marks)
+  }
+}
+
 export async function run(): Promise<void> {
   let plan: Plan | undefined
   let log: InstallLog | undefined
+  let planLines = 0
+  let marks: LogMark[] = []
   try {
     plan = makePlan(readRawInputs(), () =>
       detectPlatform(process.platform, os.arch(), () =>
@@ -107,6 +128,8 @@ export async function run(): Promise<void> {
       )
     )
     log = openLog(plan)
+    planLines = log.lineCount
+    marks = markSystemLogs(plan.platform)
     core.info(
       `Plan: ROCm ${plan.inputs.version} on ${plan.platform.os} ` +
         `(${plan.scheme}, gfx: ${plan.inputs.gfx.join(',') || 'all'})`
@@ -177,7 +200,8 @@ export async function run(): Promise<void> {
     }
     throw new Error(`No install flow for ${plan.platform.os} / ${plan.scheme}.`)
   } catch (error) {
-    const message = failureMessage(error, plan)
+    const diagnostics = log ? await diagnose(log, planLines, marks) : undefined
+    const message = failureMessage(error, plan, diagnostics)
     log?.section('Failed')
     log?.line(message)
     core.setFailed(message)

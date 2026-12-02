@@ -26,6 +26,7 @@ export class InstallLog {
   private fd: number | undefined
   private file: string | undefined
   private readonly lines: string[] = []
+  private count = 0
   /** The last line of the previous chunk, until its newline arrives. */
   private partial = ''
 
@@ -67,6 +68,20 @@ export class InstallLog {
     this.line(`==== ${title} (${new Date().toISOString()}) ====`)
   }
 
+  /** Complete lines logged so far, including those no longer in the tail. */
+  get lineCount(): number {
+    return this.count
+  }
+
+  /**
+   * The lines logged after the first `mark` lines (a past `lineCount`),
+   * at most the last `n` of them.
+   */
+  linesSince(mark: number, n = this.keep): string[] {
+    const after = this.count - mark + (this.partial ? 1 : 0)
+    return after <= 0 ? [] : this.tail(Math.min(n, after))
+  }
+
   /** The last `n` lines logged, oldest first. */
   tail(n = this.keep): string[] {
     const all = this.partial ? [...this.lines, this.partial] : this.lines
@@ -90,6 +105,7 @@ export class InstallLog {
 
   private remember(line: string): void {
     this.lines.push(line)
+    this.count++
     if (this.lines.length > this.keep) this.lines.shift()
   }
 

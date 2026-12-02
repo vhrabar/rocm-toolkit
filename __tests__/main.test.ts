@@ -36,8 +36,18 @@ const failureMessage = jest.fn(
 )
 const describePlan = jest.fn(() => ['ROCm:     10.1.0 (multiarch flow)'])
 jest.unstable_mockModule('../src/context.js', () => ({
+  LOG_TAIL_LINES: 60,
   describePlan,
   failureMessage
+}))
+const marks = [{ path: '/var/log/apt/term.log', size: 10 }]
+const markSystemLogs = jest.fn(() => marks)
+const systemLogTails = jest.fn(async () => [
+  { path: '/var/log/apt/term.log', lines: ['dpkg: error processing'] }
+])
+jest.unstable_mockModule('../src/diagnostics.js', () => ({
+  markSystemLogs,
+  systemLogTails
 }))
 jest.unstable_mockModule('../src/cache.js', () => ({
   cacheFor: jest.fn(() => ({ enabled: false }))
@@ -235,9 +245,51 @@ describe('run', () => {
     await run()
     expect(failureMessage).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'apt-get failed' }),
-      expect.objectContaining({ platform: linux, scheme: 'multiarch' })
+      expect.objectContaining({ platform: linux, scheme: 'multiarch' }),
+      expect.anything()
     )
     expect(core.setFailed).toHaveBeenCalledWith('apt-get failed [with context]')
+  })
+
+  it('hands the failure message what the install logged after the plan', async () => {
+    core.getInput.mockImplementation(
+      (name) => (raw as Record<string, string>)[name] ?? ''
+    )
+    installMultiArch.mockImplementationOnce(async (...args) => {
+      const log = args[4] as InstanceType<typeof InstallLog>
+      log.line('[command]sudo apt-get install foo')
+      log.line('E: Unable to locate package foo')
+      throw new Error('apt-get install foo failed with exit code 100')
+    })
+    await run()
+    expect(markSystemLogs).toHaveBeenCalledWith(linux)
+    expect(systemLogTails).toHaveBeenCalledWith(marks)
+    expect(failureMessage).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      {
+        logTail: [
+          '[command]sudo apt-get install foo',
+          'E: Unable to locate package foo'
+        ],
+        logFile: logFile(),
+        systemLogs: [
+          { path: '/var/log/apt/term.log', lines: ['dpkg: error processing'] }
+        ]
+      }
+    )
+  })
+
+  it('reads no system logs when the install succeeds', async () => {
+    core.getInput.mockImplementation(
+      (name) => (raw as Record<string, string>)[name] ?? ''
+    )
+    installMultiArch.mockResolvedValueOnce({
+      root: '/opt/rocm/core-10.1',
+      cacheHit: false
+    })
+    await run()
+    expect(systemLogTails).not.toHaveBeenCalled()
   })
 
   it('reports invalid input through setFailed', async () => {

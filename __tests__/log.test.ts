@@ -109,6 +109,20 @@ describe('InstallLog', () => {
     )
   })
 
+  it('counts lines and returns those logged after a mark', () => {
+    const log = new InstallLog(3)
+    log.line('plan 1')
+    log.line('plan 2')
+    const mark = log.lineCount
+    expect(log.linesSince(mark)).toEqual([])
+    for (let i = 1; i <= 4; i++) log.line(`step ${i}`)
+    log.chunk('unfinished')
+    expect(log.lineCount).toBe(6)
+    expect(log.linesSince(mark)).toEqual(['step 3', 'step 4', 'unfinished'])
+    expect(log.linesSince(mark, 2)).toEqual(['step 4', 'unfinished'])
+    expect(log.linesSince(5)).toEqual(['step 4', 'unfinished'])
+  })
+
   it('writes nothing and keeps a tail when never opened', () => {
     const log = noLog()
     log.line('x')

@@ -1,4 +1,5 @@
 import { packageKey, tarballKey } from './cache.js'
+import type { SystemLogTail } from './diagnostics.js'
 import { codenameFor, legacyPackages, listingUrl } from './linux/legacy.js'
 import { packageNames, repoUrl } from './linux/packages.js'
 import { linuxFamily, linuxTarballUrl } from './linux/tarball.js'
@@ -104,9 +105,63 @@ export function describePlan(plan: Plan): string[] {
   return lines
 }
 
-/** The step's failure message: the error +plan. */
-export function failureMessage(error: unknown, plan?: Plan): string {
+/** Lines of the install log shown in a failure message. */
+export const LOG_TAIL_LINES = 60
+
+/**
+ * Longer lines are cut, so the message stays well under the size GitHub
+ * shows for an annotation (about 64 KB) whatever the output looked like.
+ */
+export const MAX_LINE = 300
+
+/** What the install printed, for a failure message. */
+export interface Diagnostics {
+  /** The last lines of the install log, after the plan. */
+  logTail: readonly string[]
+  /** The full install log, if it was written. */
+  logFile?: string
+  /** What the package manager's own logs gained during the run. */
+  systemLogs: readonly SystemLogTail[]
+}
+
+function clip(line: string): string {
+  return line.length > MAX_LINE ? `${line.slice(0, MAX_LINE)}…` : line
+}
+
+const lineCount = (n: number): string => (n === 1 ? 'line' : `${n} lines`)
+
+function block(header: string, lines: readonly string[]): string[] {
+  return lines.length === 0 ? [] : ['', header, ...lines.map(clip)]
+}
+
+/**
+ * The step's failure message: the error, the plan and, when the install got
+ * that far, the end of the install log and of the system logs, so the
+ * failure can be diagnosed without re-running with debug logging on.
+ */
+export function failureMessage(
+  error: unknown,
+  plan?: Plan,
+  diagnostics?: Diagnostics
+): string {
   const message = error instanceof Error ? error.message : String(error)
   if (!plan) return message
-  return [message, '', 'Install context:', ...describePlan(plan)].join('\n')
+  const lines = [message, '', 'Install context:', ...describePlan(plan)]
+  if (diagnostics) {
+    const { logTail, logFile, systemLogs } = diagnostics
+    const tail = logTail.slice(-LOG_TAIL_LINES)
+    const where = logFile ? ` (full log: ${logFile}, output log-file)` : ''
+    lines.push(
+      ...block(
+        `Last ${lineCount(tail.length)} of the install log${where}:`,
+        tail
+      )
+    )
+    for (const { path, lines: added } of systemLogs) {
+      lines.push(
+        ...block(`Last ${lineCount(added.length)} added to ${path}:`, added)
+      )
+    }
+  }
+  return lines.join('\n')
 }
