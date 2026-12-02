@@ -10,6 +10,7 @@ import {
   type InstallResult
 } from '../cache.js'
 import type { Component, Inputs } from '../inputs.js'
+import { startGroup, type InstallLog } from '../log.js'
 import { parseVersion } from '../versions.js'
 import { APT_GET, debVersions, ensurePackages, keepDebsIn } from './apt.js'
 import { withDownloadDir } from './downloads.js'
@@ -98,7 +99,8 @@ async function allInstalled(packages: readonly string[]): Promise<boolean> {
 export async function installLegacy(
   inputs: Inputs,
   distro: string,
-  cache: Cache = cacheFor(inputs)
+  cache: Cache = cacheFor(inputs),
+  log?: InstallLog
 ): Promise<InstallResult> {
   const codename = codenameFor(distro)
   if (inputs.gfx.length > 0) {
@@ -121,33 +123,39 @@ export async function installLegacy(
   }
 
   const base = listingUrl(inputs.version, codename)
-  core.startGroup(`Find the amdgpu-install package for ROCm ${inputs.version}`)
+  startGroup(`Find the amdgpu-install package for ROCm ${inputs.version}`, log)
+  log?.line(`Reading the directory listing ${base}`)
   const listingFile = await tc.downloadTool(base)
   const debName = findInstallerDeb(fs.readFileSync(listingFile, 'utf8'))
   core.info(`Found ${debName}`)
+  log?.line(`Found ${debName}`)
   core.endGroup()
 
-  core.startGroup('Configure the AMD ROCm apt repository')
+  startGroup('Configure the AMD ROCm apt repository', log)
   const debPath = path.join(process.env['RUNNER_TEMP'] ?? os.tmpdir(), debName)
   fs.rmSync(debPath, { force: true })
+  log?.line(`Downloading ${base}${debName}`)
   const debFile = await tc.downloadTool(`${base}${debName}`, debPath)
 
-  await ensurePackages(['ca-certificates'])
-  await asRoot([...APT_GET, 'install', '-y', debFile])
-  await asRoot([...APT_GET, 'update'])
+  await ensurePackages(['ca-certificates'], log)
+  await asRoot([...APT_GET, 'install', '-y', debFile], log)
+  await asRoot([...APT_GET, 'update'], log)
   core.endGroup()
 
-  core.startGroup(`Install ${packages.join(' ')}`)
+  startGroup(`Install ${packages.join(' ')}`, log)
   const cacheHit = await withDownloadDir(
     async (dir) => {
-      await asRoot([
-        ...APT_GET,
-        ...keepDebsIn(dir),
-        'install',
-        '-y',
-        '--no-install-recommends',
-        ...packages
-      ])
+      await asRoot(
+        [
+          ...APT_GET,
+          ...keepDebsIn(dir),
+          'install',
+          '-y',
+          '--no-install-recommends',
+          ...packages
+        ],
+        log
+      )
       // Before the save: only a working install is worth caching.
       requireHipcc(prefix)
     },
@@ -155,7 +163,8 @@ export async function installLegacy(
       cache,
       flow: 'legacy',
       key: packageKey(distro, 'legacy', inputs.version, packages)
-    }
+    },
+    log
   )
   core.endGroup()
 

@@ -2,6 +2,7 @@ import * as core from '@actions/core'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
+import type { InstallLog } from '../log.js'
 import { repoUrl } from './packages.js'
 import { asRoot } from './root.js'
 import { HIPCC_HOST_PACKAGES, missingRpms, rpmVersions } from './rpm.js'
@@ -25,13 +26,14 @@ export const DNF_PREREQS: readonly string[] = ['ca-certificates', 'gnupg2']
 
 /** Install those of `packages` that are missing; no dnf call otherwise. */
 export async function ensureRpmPackages(
-  packages: readonly string[]
+  packages: readonly string[],
+  log?: InstallLog
 ): Promise<void> {
   const missing = await missingRpms(packages)
   if (missing.length === 0) return
 
   core.info(`Installing missing prerequisites: ${missing.join(' ')}`)
-  await asRoot([...DNF, 'install', NO_WEAK_DEPS, ...missing])
+  await asRoot([...DNF, 'install', NO_WEAK_DEPS, ...missing], log)
 }
 
 /**
@@ -62,33 +64,36 @@ export const dnf: PackageManager = {
   hostPackages: HIPCC_HOST_PACKAGES,
   installedVersions: rpmVersions,
 
-  async ensurePrereqs() {
-    await ensureRpmPackages(DNF_PREREQS)
+  async ensurePrereqs(log) {
+    await ensureRpmPackages(DNF_PREREQS, log)
   },
 
-  async addRepo(distro, keyFile) {
-    await asRoot(['install', '-D', '-m', '0644', keyFile, KEY_PATH])
-    await asRoot(['rpm', '--import', KEY_PATH])
+  async addRepo(distro, keyFile, log) {
+    await asRoot(['install', '-D', '-m', '0644', keyFile, KEY_PATH], log)
+    await asRoot(['rpm', '--import', KEY_PATH], log)
 
     const tmp = path.join(
       process.env['RUNNER_TEMP'] ?? os.tmpdir(),
       'amdrocm.repo'
     )
     fs.writeFileSync(tmp, buildRepoFile(distro))
-    await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH])
+    await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH], log)
   },
 
-  async install(packages, { downloadDir } = {}) {
+  async install(packages, { downloadDir, log } = {}) {
     const keep = downloadDir ? keepRpmsIn(downloadDir) : []
     // Fetch and verify the AMD metadata first -> chech signature
-    await asRoot([...DNF, ...keep, 'makecache', '--repo', REPO_ID])
-    await asRoot([
-      ...DNF,
-      ...keep,
-      'install',
-      NO_WEAK_DEPS,
-      ...packages,
-      ...HIPCC_HOST_PACKAGES
-    ])
+    await asRoot([...DNF, ...keep, 'makecache', '--repo', REPO_ID], log)
+    await asRoot(
+      [
+        ...DNF,
+        ...keep,
+        'install',
+        NO_WEAK_DEPS,
+        ...packages,
+        ...HIPCC_HOST_PACKAGES
+      ],
+      log
+    )
   }
 }

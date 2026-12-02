@@ -1,7 +1,12 @@
 import { jest } from '@jest/globals'
 import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
-const core = { startGroup: jest.fn(), endGroup: jest.fn(), info: jest.fn() }
+const core = {
+  isDebug: jest.fn(() => false),
+  startGroup: jest.fn(),
+  endGroup: jest.fn(),
+  info: jest.fn()
+}
 const execMock = {
   exec: jest.fn<(cmd: string, args?: string[]) => Promise<number>>(),
   getExecOutput:

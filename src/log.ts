@@ -122,3 +122,12 @@ export class InstallLog {
 
 /** A log that is never opened: keeps a tail, writes no file. */
 export const noLog = (): InstallLog => new InstallLog()
+
+/**
+ * Start a step-log group and the matching section in the install log, so
+ * the two line up when reading the log next to the step output.
+ */
+export function startGroup(title: string, log?: InstallLog): void {
+  core.startGroup(title)
+  log?.section(title)
+}

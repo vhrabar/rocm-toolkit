@@ -30529,7 +30529,7 @@ function info(message) {
  *
  * @param name The name of the output group
  */
-function startGroup(name) {
+function startGroup$1(name) {
     issue('group', name);
 }
 /**
@@ -30537,125 +30537,6 @@ function startGroup(name) {
  */
 function endGroup() {
     issue('endgroup');
-}
-
-// Versions the action accepts
-const MULTIARCH_VERSIONS = [
-    '10.0.0',
-    '10.1.0',
-    '10.2.0'
-];
-const LEGACY_VERSIONS = ['6.2.2', '7.0.1', '7.2.4'];
-const SUPPORTED_VERSIONS = [
-    ...LEGACY_VERSIONS,
-    ...MULTIARCH_VERSIONS
-];
-const VERSION_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-function parseVersion(input) {
-    const match = VERSION_PATTERN.exec(input.trim());
-    if (!match) {
-        throw new Error(`Invalid ROCm version "${input}". Expected MAJOR.MINOR.PATCH, e.g. 10.1.0.`);
-    }
-    return {
-        major: Number(match[1]),
-        minor: Number(match[2]),
-        patch: Number(match[3])
-    };
-}
-/** Legacy: <= 7.2.x. Multi-arch: >= 10. */
-function selectScheme(version) {
-    if (version.major >= 10)
-        return 'multiarch';
-    if (version.major < 7 || (version.major === 7 && version.minor <= 2)) {
-        return 'legacy';
-    }
-    throw new Error(`ROCm ${version.major}.${version.minor}.${version.patch} uses a packaging ` +
-        `scheme this action does not support. Use 10.x or 7.2.x and older.`);
-}
-function assertSupported(input) {
-    const version = parseVersion(input);
-    selectScheme(version);
-    const normalized = `${version.major}.${version.minor}.${version.patch}`;
-    if (!SUPPORTED_VERSIONS.includes(normalized)) {
-        throw new Error(`ROCm ${normalized} is not in the supported list: ` +
-            `${SUPPORTED_VERSIONS.join(', ')}.`);
-    }
-    return version;
-}
-function formatVersion(version) {
-    return `${version.major}.${version.minor}.${version.patch}`;
-}
-
-const COMPONENTS = [
-    'runtime',
-    'dev',
-    'sdk',
-    'developer-tools',
-    'opencl'
-];
-const GFX_PATTERN = /^gfx[0-9a-f]{3,4}$/;
-const SUFFIX_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
-function parseGfx(input) {
-    const items = input
-        .split(',')
-        .map((s) => s.trim().toLowerCase())
-        .filter((s) => s.length > 0);
-    if (items.length === 0) {
-        throw new Error('Input "gfx" is empty. Use e.g. gfx1200 or "all".');
-    }
-    if (items.includes('all')) {
-        if (items.length > 1) {
-            throw new Error('Input "gfx": "all" cannot be combined with other targets.');
-        }
-        return [];
-    }
-    for (const item of items) {
-        if (!GFX_PATTERN.test(item)) {
-            throw new Error(`Invalid gfx target "${item}". Expected e.g. gfx1200.`);
-        }
-    }
-    return [...new Set(items)].sort();
-}
-function parseComponents(input) {
-    const items = input
-        .split(',')
-        .map((s) => s.trim().toLowerCase())
-        .filter((s) => s.length > 0);
-    if (items.length === 0) {
-        throw new Error('Input "components" is empty.');
-    }
-    for (const item of items) {
-        if (!COMPONENTS.includes(item)) {
-            throw new Error(`Invalid component "${item}". Allowed: ${COMPONENTS.join(', ')}.`);
-        }
-    }
-    return [...new Set(items)];
-}
-function parseBoolean(name, input) {
-    const value = input.trim().toLowerCase();
-    if (value === 'true')
-        return true;
-    if (value === 'false')
-        return false;
-    throw new Error(`Input "${name}" must be "true" or "false", got "${input}".`);
-}
-function parseInputs(raw) {
-    if (!raw.version.trim()) {
-        throw new Error(`Input "version" is required: pin the ROCm version to install, e.g. ` +
-            `${MULTIARCH_VERSIONS.at(-1)}. Supported: ${SUPPORTED_VERSIONS.join(', ')}.`);
-    }
-    const version = formatVersion(assertSupported(raw.version));
-    const suffix = raw.logFileSuffix.trim() || 'log.txt';
-    if (!SUFFIX_PATTERN.test(suffix)) {
-        throw new Error(`Invalid log-file-suffix "${suffix}".`);
-    }
-    return {
-        version,
-        gfx: parseGfx(raw.gfx || 'all'),
-        components: parseComponents(raw.components || 'dev'),
-        useCache: parseBoolean('use-cache', raw.useCache || 'false'),
-        logFileSuffix: suffix
-    };
 }
 
 /**
@@ -85070,6 +84951,125 @@ function cacheFor(inputs) {
     return inputs.useCache ? actionsCache : noCache;
 }
 
+// Versions the action accepts
+const MULTIARCH_VERSIONS = [
+    '10.0.0',
+    '10.1.0',
+    '10.2.0'
+];
+const LEGACY_VERSIONS = ['6.2.2', '7.0.1', '7.2.4'];
+const SUPPORTED_VERSIONS = [
+    ...LEGACY_VERSIONS,
+    ...MULTIARCH_VERSIONS
+];
+const VERSION_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+function parseVersion(input) {
+    const match = VERSION_PATTERN.exec(input.trim());
+    if (!match) {
+        throw new Error(`Invalid ROCm version "${input}". Expected MAJOR.MINOR.PATCH, e.g. 10.1.0.`);
+    }
+    return {
+        major: Number(match[1]),
+        minor: Number(match[2]),
+        patch: Number(match[3])
+    };
+}
+/** Legacy: <= 7.2.x. Multi-arch: >= 10. */
+function selectScheme(version) {
+    if (version.major >= 10)
+        return 'multiarch';
+    if (version.major < 7 || (version.major === 7 && version.minor <= 2)) {
+        return 'legacy';
+    }
+    throw new Error(`ROCm ${version.major}.${version.minor}.${version.patch} uses a packaging ` +
+        `scheme this action does not support. Use 10.x or 7.2.x and older.`);
+}
+function assertSupported(input) {
+    const version = parseVersion(input);
+    selectScheme(version);
+    const normalized = `${version.major}.${version.minor}.${version.patch}`;
+    if (!SUPPORTED_VERSIONS.includes(normalized)) {
+        throw new Error(`ROCm ${normalized} is not in the supported list: ` +
+            `${SUPPORTED_VERSIONS.join(', ')}.`);
+    }
+    return version;
+}
+function formatVersion(version) {
+    return `${version.major}.${version.minor}.${version.patch}`;
+}
+
+const COMPONENTS = [
+    'runtime',
+    'dev',
+    'sdk',
+    'developer-tools',
+    'opencl'
+];
+const GFX_PATTERN = /^gfx[0-9a-f]{3,4}$/;
+const SUFFIX_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
+function parseGfx(input) {
+    const items = input
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length > 0);
+    if (items.length === 0) {
+        throw new Error('Input "gfx" is empty. Use e.g. gfx1200 or "all".');
+    }
+    if (items.includes('all')) {
+        if (items.length > 1) {
+            throw new Error('Input "gfx": "all" cannot be combined with other targets.');
+        }
+        return [];
+    }
+    for (const item of items) {
+        if (!GFX_PATTERN.test(item)) {
+            throw new Error(`Invalid gfx target "${item}". Expected e.g. gfx1200.`);
+        }
+    }
+    return [...new Set(items)].sort();
+}
+function parseComponents(input) {
+    const items = input
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length > 0);
+    if (items.length === 0) {
+        throw new Error('Input "components" is empty.');
+    }
+    for (const item of items) {
+        if (!COMPONENTS.includes(item)) {
+            throw new Error(`Invalid component "${item}". Allowed: ${COMPONENTS.join(', ')}.`);
+        }
+    }
+    return [...new Set(items)];
+}
+function parseBoolean(name, input) {
+    const value = input.trim().toLowerCase();
+    if (value === 'true')
+        return true;
+    if (value === 'false')
+        return false;
+    throw new Error(`Input "${name}" must be "true" or "false", got "${input}".`);
+}
+function parseInputs(raw) {
+    if (!raw.version.trim()) {
+        throw new Error(`Input "version" is required: pin the ROCm version to install, e.g. ` +
+            `${MULTIARCH_VERSIONS.at(-1)}. Supported: ${SUPPORTED_VERSIONS.join(', ')}.`);
+    }
+    const version = formatVersion(assertSupported(raw.version));
+    const suffix = raw.logFileSuffix.trim() || 'log.txt';
+    if (!SUFFIX_PATTERN.test(suffix)) {
+        throw new Error(`Invalid log-file-suffix "${suffix}".`);
+    }
+    return {
+        version,
+        gfx: parseGfx(raw.gfx || 'all'),
+        components: parseComponents(raw.components || 'dev'),
+        useCache: parseBoolean('use-cache', raw.useCache || 'false'),
+        logFileSuffix: suffix
+    };
+}
+
 (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -85251,6 +85251,123 @@ function _getGlobal(key, defaultValue) {
     return value !== undefined ? value : defaultValue;
 }
 
+/** Lines kept in memory for the failure message. */
+const TAIL_LINES = 200;
+/** Where the install log goes: RUNNER_TEMP, so the runner cleans it up. */
+function logPath(suffix) {
+    return path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), `setup-rocm-${suffix}`);
+}
+/**
+ * The full output of an install: commands, package manager and download
+ * output. Written to a file for the `log-file` output, with the last lines
+ * kept in memory so a failure message never re-reads a large file.
+ *
+ * The log must never fail the install: if the file cannot be written, it
+ * warns once and keeps only the in-memory tail.
+ */
+class InstallLog {
+    keep;
+    fd;
+    file;
+    lines = [];
+    /** The last line of the previous chunk, until its newline arrives. */
+    partial = '';
+    constructor(keep = TAIL_LINES) {
+        this.keep = keep;
+    }
+    /** The log file, or undefined when it could not be opened. */
+    get path() {
+        return this.file;
+    }
+    /** Create (or truncate) `file` and log to it from now on. */
+    open(file) {
+        try {
+            fs$1.mkdirSync(path$2.dirname(file), { recursive: true });
+            this.fd = fs$1.openSync(file, 'w');
+            this.file = file;
+        }
+        catch (error) {
+            this.fail(`open ${file}`, error);
+        }
+        return this;
+    }
+    /** Raw command output; may end in the middle of a line. */
+    chunk(data) {
+        const text = data.toString();
+        this.write(text);
+        const parts = (this.partial + text).split(/\r?\n/);
+        this.partial = parts.pop() ?? '';
+        for (const line of parts)
+            this.remember(line);
+    }
+    /** One complete line. */
+    line(text) {
+        this.chunk(`${this.flushPartial()}${text}\n`);
+    }
+    /** A header that separates the steps of the install. */
+    section(title) {
+        this.line(`==== ${title} (${new Date().toISOString()}) ====`);
+    }
+    /** The last `n` lines logged, oldest first. */
+    tail(n = this.keep) {
+        const all = this.partial ? [...this.lines, this.partial] : this.lines;
+        return all.slice(-n);
+    }
+    close() {
+        if (this.fd === undefined)
+            return;
+        try {
+            fs$1.closeSync(this.fd);
+        }
+        catch {
+            // Nothing left to write; the runner removes RUNNER_TEMP anyway.
+        }
+        this.fd = undefined;
+    }
+    /** Start a new line if the last chunk did not end with one. */
+    flushPartial() {
+        return this.partial ? '\n' : '';
+    }
+    remember(line) {
+        this.lines.push(line);
+        if (this.lines.length > this.keep)
+            this.lines.shift();
+    }
+    write(text) {
+        if (this.fd === undefined)
+            return;
+        try {
+            fs$1.writeSync(this.fd, text);
+        }
+        catch (error) {
+            this.fail(`write ${this.file}`, error);
+        }
+    }
+    fail(what, error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        warning(`Could not ${what} for the install log (${reason}); ` +
+            `continuing without a log file.`);
+        if (this.fd !== undefined) {
+            try {
+                fs$1.closeSync(this.fd);
+            }
+            catch {
+                // Already failing; the warning above says so.
+            }
+        }
+        this.fd = undefined;
+        this.file = undefined;
+    }
+}
+/**
+ * Start a step-log group and the matching section in the install log, so
+ * the two line up when reading the log next to the step output.
+ */
+function startGroup(title, log) {
+    startGroup$1(title);
+    log?.section(title);
+}
+
 /** Package-name suffix and install directory use MAJOR.MINOR only. */
 function majorMinor(version) {
     const v = parseVersion(version);
@@ -85335,26 +85452,60 @@ async function resolveElevation() {
     throw new Error('Installing ROCm needs root privileges: run the job as root ' +
         '(e.g. in a container) or make sudo available on the runner');
 }
-/** Run a command that needs root privileges. */
-async function asRoot(args) {
+/**
+ * The command as a person would name it: without the `env VAR=value`
+ * prefix, which only sets up the environment.
+ */
+function commandName(args) {
+    let start = 0;
+    if (args[0] === 'env') {
+        start = 1;
+        while (args[start]?.includes('='))
+            start++;
+    }
+    return args.slice(start).join(' ');
+}
+/**
+ * Run a command that needs root privileges. Its output goes to `log`, not
+ * the step log, which only shows the command line; with step debug logging
+ * on, the output is shown there too. A failure names the command that
+ * failed, not sudo.
+ */
+async function asRoot(args, log) {
     const [cmd, ...rest] = args;
     if (cmd === undefined)
         throw new Error('asRoot: no command given');
-    if ((await resolveElevation()) === 'direct')
-        await exec(cmd, rest);
-    else
-        await exec('sudo', args);
+    const run = (await resolveElevation()) === 'direct' ? [cmd, ...rest] : ['sudo', ...args];
+    const [program = cmd, ...programArgs] = run;
+    const line = `[command]${run.join(' ')}`;
+    info(line);
+    log?.line(line);
+    const echo = isDebug();
+    const output = (data) => {
+        log?.chunk(data);
+        if (echo)
+            process.stdout.write(data);
+    };
+    const code = await exec(program, programArgs, {
+        silent: true,
+        ignoreReturnCode: true,
+        listeners: { stdout: output, stderr: output }
+    });
+    if (code !== 0) {
+        log?.line(`[exit code ${code}]`);
+        throw new Error(`${commandName(args)} failed with exit code ${code}`);
+    }
 }
 /**
  * Give `dir` and everything in it to the user this action runs as, after a
  * package manager running as root wrote there. Nothing to do as root.
  */
-async function reclaim(dir) {
+async function reclaim(dir, log) {
     const uid = process.getuid?.();
     const gid = process.getgid?.();
     if (uid === undefined || gid === undefined || uid === 0)
         return;
-    await asRoot(['chown', '-R', `${uid}:${gid}`, dir]);
+    await asRoot(['chown', '-R', `${uid}:${gid}`, dir], log);
 }
 
 const KEYRING_PATH = '/etc/apt/keyrings/amdrocm.gpg';
@@ -85394,7 +85545,7 @@ async function debVersions(pkg) {
  * Without ca-certificates apt silently ignores https repos, so this must run
  * before they are added rather than being inferred from a failure.
  */
-async function ensurePackages(packages) {
+async function ensurePackages(packages, log) {
     const missing = [];
     for (const pkg of packages)
         if (!(await isInstalled(pkg)))
@@ -85402,14 +85553,8 @@ async function ensurePackages(packages) {
     if (missing.length === 0)
         return;
     info(`Installing missing prerequisites: ${missing.join(' ')}`);
-    await asRoot([...APT_GET, 'update']);
-    await asRoot([
-        ...APT_GET,
-        'install',
-        '-y',
-        '--no-install-recommends',
-        ...missing
-    ]);
+    await asRoot([...APT_GET, 'update'], log);
+    await asRoot([...APT_GET, 'install', '-y', '--no-install-recommends', ...missing], log);
 }
 /**
  * apt-get options that keep the .debs in `dir`. apt creates `dir/partial`
@@ -85440,27 +85585,19 @@ const apt = {
     kind: 'apt',
     hostPackages: [],
     installedVersions: debVersions,
-    async ensurePrereqs() {
-        await ensurePackages(APT_PREREQS);
+    async ensurePrereqs(log) {
+        await ensurePackages(APT_PREREQS, log);
     },
-    async addRepo(distro, keyFile) {
-        await asRoot(['mkdir', '-p', path$2.posix.dirname(KEYRING_PATH)]);
-        await asRoot([
-            'gpg',
-            '--batch',
-            '--yes',
-            '--dearmor',
-            '-o',
-            KEYRING_PATH,
-            keyFile
-        ]);
-        await asRoot(['chmod', '0644', KEYRING_PATH]);
+    async addRepo(distro, keyFile, log) {
+        await asRoot(['mkdir', '-p', path$2.posix.dirname(KEYRING_PATH)], log);
+        await asRoot(['gpg', '--batch', '--yes', '--dearmor', '-o', KEYRING_PATH, keyFile], log);
+        await asRoot(['chmod', '0644', KEYRING_PATH], log);
         const tmp = path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), 'amdrocm.sources');
         fs$1.writeFileSync(tmp, buildSources(distro));
-        await asRoot(['install', '-m', '0644', tmp, SOURCES_PATH]);
+        await asRoot(['install', '-m', '0644', tmp, SOURCES_PATH], log);
     },
-    async install(packages, { downloadDir } = {}) {
-        await asRoot([...APT_GET, 'update']);
+    async install(packages, { downloadDir, log } = {}) {
+        await asRoot([...APT_GET, 'update'], log);
         await asRoot([
             ...APT_GET,
             ...(downloadDir ? keepDebsIn(downloadDir) : []),
@@ -85468,7 +85605,7 @@ const apt = {
             '-y',
             '--no-install-recommends',
             ...packages
-        ]);
+        ], log);
     }
 };
 
@@ -85516,14 +85653,14 @@ const describe = (error) => error instanceof Error ? error.message : String(erro
  * signed metadata, so the cache only saves downloading them. Returns true
  * on a cache hit.
  */
-async function withDownloadDir(install, cached) {
+async function withDownloadDir(install, cached, log) {
     const dir = downloadDir();
     try {
         remove(dir);
     }
     catch {
         // Left behind as root's by a run that was cancelled mid-install.
-        await reclaim(dir);
+        await reclaim(dir, log);
         remove(dir);
     }
     fs$1.mkdirSync(dir, { recursive: true });
@@ -85540,7 +85677,7 @@ async function withDownloadDir(install, cached) {
     finally {
         let owned = false;
         try {
-            await reclaim(dir);
+            await reclaim(dir, log);
             owned = true;
         }
         catch (error) {
@@ -85626,7 +85763,7 @@ async function allInstalled(packages) {
     return true;
 }
 /** Install ROCm 7.2.x and older from repo.radeon.com. */
-async function installLegacy(inputs, distro, cache = cacheFor(inputs)) {
+async function installLegacy(inputs, distro, cache = cacheFor(inputs), log) {
     const codename = codenameFor(distro);
     if (inputs.gfx.length > 0) {
         warning('Input "gfx" has no effect for ROCm 7.2.x and older; ' +
@@ -85642,20 +85779,23 @@ async function installLegacy(inputs, distro, cache = cacheFor(inputs)) {
         return { root: prefix, cacheHit: true };
     }
     const base = listingUrl(inputs.version, codename);
-    startGroup(`Find the amdgpu-install package for ROCm ${inputs.version}`);
+    startGroup(`Find the amdgpu-install package for ROCm ${inputs.version}`, log);
+    log?.line(`Reading the directory listing ${base}`);
     const listingFile = await downloadTool(base);
     const debName = findInstallerDeb(fs$1.readFileSync(listingFile, 'utf8'));
     info(`Found ${debName}`);
+    log?.line(`Found ${debName}`);
     endGroup();
-    startGroup('Configure the AMD ROCm apt repository');
+    startGroup('Configure the AMD ROCm apt repository', log);
     const debPath = path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), debName);
     fs$1.rmSync(debPath, { force: true });
+    log?.line(`Downloading ${base}${debName}`);
     const debFile = await downloadTool(`${base}${debName}`, debPath);
-    await ensurePackages(['ca-certificates']);
-    await asRoot([...APT_GET, 'install', '-y', debFile]);
-    await asRoot([...APT_GET, 'update']);
+    await ensurePackages(['ca-certificates'], log);
+    await asRoot([...APT_GET, 'install', '-y', debFile], log);
+    await asRoot([...APT_GET, 'update'], log);
     endGroup();
-    startGroup(`Install ${packages.join(' ')}`);
+    startGroup(`Install ${packages.join(' ')}`, log);
     const cacheHit = await withDownloadDir(async (dir) => {
         await asRoot([
             ...APT_GET,
@@ -85664,31 +85804,32 @@ async function installLegacy(inputs, distro, cache = cacheFor(inputs)) {
             '-y',
             '--no-install-recommends',
             ...packages
-        ]);
+        ], log);
         // Before the save: only a working install is worth caching.
         requireHipcc(prefix);
     }, {
         cache,
         flow: 'legacy',
         key: packageKey(distro, 'legacy', inputs.version, packages)
-    });
+    }, log);
     endGroup();
     return { root: prefix, cacheHit };
 }
 
 const TARBALL_BASE = 'https://stable.repo.amd.com/rocm/core/tarball';
 const MARKER_FILE = '.setup-rocm';
-function httpGet(url, redirects = 3) {
+function httpGet(url, log, redirects = 3) {
     return new Promise((resolve, reject) => {
         const request = https$1.get(url, (res) => {
             const status = res.statusCode ?? 0;
+            log?.line(`GET ${url}: HTTP ${status}`);
             if (status >= 300 && status < 400 && res.headers.location) {
                 res.resume();
                 if (redirects === 0) {
                     reject(new Error(`Too many redirects downloading ${url}`));
                     return;
                 }
-                resolve(httpGet(new URL(res.headers.location, url).toString(), redirects - 1));
+                resolve(httpGet(new URL(res.headers.location, url).toString(), log, redirects - 1));
                 return;
             }
             if (status !== 200) {
@@ -85702,14 +85843,58 @@ function httpGet(url, redirects = 3) {
         request.on('error', reject);
     });
 }
-/** Start `tar` at an absolute path with its stdin open for the archive. */
-function spawnTar(tar, args) {
-    const child = spawn(tar, args, { stdio: ['pipe', 'inherit', 'inherit'] });
+/**
+ * Start `tar` at an absolute path with its stdin open for the archive. Its
+ * error output goes to `log` (and the step log with step debug logging on),
+ * and its last line into the error when tar fails.
+ */
+function spawnTar(tar, args, log) {
+    log?.line(`[command]${[tar, ...args].join(' ')}`);
+    const child = spawn(tar, args, { stdio: ['pipe', 'inherit', 'pipe'] });
+    const echo = isDebug();
+    let lastLine = '';
+    child.stderr?.on('data', (data) => {
+        log?.chunk(data);
+        if (echo)
+            process.stderr.write(data);
+        const lines = data
+            .toString()
+            .split(/\r?\n/)
+            .filter((l) => l.trim());
+        lastLine = lines.at(-1) ?? lastLine;
+    });
     const done = new Promise((resolve, reject) => {
         child.on('error', reject);
-        child.on('close', (code) => code === 0 ? resolve() : reject(new Error(`tar exited with code ${code}`)));
+        child.on('close', (code) => {
+            if (code === 0) {
+                resolve();
+                return;
+            }
+            log?.line(`[exit code ${code}]`);
+            const detail = lastLine ? `: ${lastLine.trim()}` : '';
+            reject(new Error(`tar exited with code ${code}${detail}`));
+        });
     });
     return { stdin: child.stdin, done };
+}
+/** Pipeline stage that counts the bytes passing through. */
+function counter() {
+    let total = 0;
+    return {
+        async *stage(source) {
+            for await (const chunk of source) {
+                total += chunk.length;
+                yield chunk;
+            }
+        },
+        bytes: () => total
+    };
+}
+function formatBytes(bytes) {
+    const mib = bytes / (1024 * 1024);
+    return mib >= 1024
+        ? `${(mib / 1024).toFixed(1)} GiB`
+        : `${mib.toFixed(1)} MiB`;
 }
 /**
  * A copy of the download written to `file` as it passes through. Writing
@@ -85767,26 +85952,42 @@ function copyToFile(file) {
  * of the download there, for the cache. Returns true if `archive` now holds
  * the whole download.
  */
-async function downloadAndExtract(url, dest, fetcher, archive) {
-    const body = await fetcher.get(url);
-    const tar = fetcher.spawnTar(['-xzf', '-', '-C', dest]);
+async function downloadAndExtract(url, dest, fetcher, archive, log) {
+    const started = Date.now();
+    const body = await fetcher.get(url, log);
+    const tar = fetcher.spawnTar(['-xzf', '-', '-C', dest], log);
+    const count = counter();
+    const logged = () => log?.line(`Downloaded ${formatBytes(count.bytes())} in ` +
+        `${Math.round((Date.now() - started) / 1000)} s`);
     if (!archive) {
-        await Promise.all([pipeline(body, tar.stdin), tar.done]);
+        try {
+            await Promise.all([pipeline(body, count.stage, tar.stdin), tar.done]);
+        }
+        finally {
+            logged();
+        }
         return false;
     }
     const copy = copyToFile(archive);
     try {
-        await Promise.all([pipeline(body, copy.tee, tar.stdin), tar.done]);
+        await Promise.all([
+            pipeline(body, count.stage, copy.tee, tar.stdin),
+            tar.done
+        ]);
     }
     catch (error) {
         copy.discard();
         throw error;
     }
+    finally {
+        logged();
+    }
     return copy.finish();
 }
 /** Extract a tarball already on disk, e.g. one restored from the cache. */
-async function extractFile(archive, dest, fetcher) {
-    const tar = fetcher.spawnTar(['-xzf', '-', '-C', dest]);
+async function extractFile(archive, dest, fetcher, log) {
+    log?.line(`Extracting ${archive}`);
+    const tar = fetcher.spawnTar(['-xzf', '-', '-C', dest], log);
     await Promise.all([
         pipeline(fs$1.createReadStream(archive), tar.stdin),
         tar.done
@@ -85856,9 +86057,10 @@ function archivePath(target) {
     const name = target.url.slice(target.url.lastIndexOf('/') + 1);
     return target.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), name);
 }
-function emptyPrefix(prefix) {
+function emptyPrefix(prefix, log) {
     if (fs$1.existsSync(prefix)) {
         info(`Removing the previous install in ${prefix}`);
+        log?.line(`Removing the previous install in ${prefix}`);
         fs$1.rmSync(prefix, { recursive: true, force: true });
     }
     fs$1.mkdirSync(prefix, { recursive: true });
@@ -85868,18 +86070,20 @@ function emptyPrefix(prefix) {
  * fail the step, so on failure it empties the prefix again and returns
  * false, and the caller downloads instead.
  */
-async function extractCached(archive, prefix, fetcher) {
-    startGroup(`Extract the cached ${archive}`);
+async function extractCached(archive, prefix, fetcher, log) {
+    startGroup(`Extract the cached ${archive}`, log);
     try {
         const started = Date.now();
-        await extractFile(archive, prefix, fetcher);
+        await extractFile(archive, prefix, fetcher, log);
         info(`Done in ${Math.round((Date.now() - started) / 1000)} s`);
         return true;
     }
     catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        warning(`Could not extract the cached tarball (${reason}); downloading it instead.`);
-        emptyPrefix(prefix);
+        const message = `Could not extract the cached tarball (${reason}); downloading it instead.`;
+        warning(message);
+        log?.line(message);
+        emptyPrefix(prefix, log);
         return false;
     }
     finally {
@@ -85893,7 +86097,7 @@ async function extractCached(archive, prefix, fetcher) {
  * saved to `cache`. Returns true if nothing was downloaded: the install was
  * already there or came from the cache.
  */
-async function installTarball(target, fetcher, cache = noCache) {
+async function installTarball(target, fetcher, cache = noCache, log) {
     const { url, prefix, hipcc, stamp, cacheKey } = target;
     const marker = target.join(prefix, MARKER_FILE);
     const upToDate = fs$1.existsSync(hipcc) &&
@@ -85901,20 +86105,21 @@ async function installTarball(target, fetcher, cache = noCache) {
         fs$1.readFileSync(marker, 'utf8').trim() === stamp;
     if (upToDate) {
         info(`ROCm ${stamp} is already installed in ${prefix}`);
+        log?.line(`ROCm ${stamp} is already installed in ${prefix}`);
         return true;
     }
-    emptyPrefix(prefix);
+    emptyPrefix(prefix, log);
     const caching = cache.enabled;
     const archive = archivePath(target);
     try {
         const fromCache = caching &&
             (await cache.restore([archive], cacheKey)) &&
-            (await extractCached(archive, prefix, fetcher));
+            (await extractCached(archive, prefix, fetcher, log));
         let archived = false;
         if (!fromCache) {
-            startGroup(`Download and extract ${url}`);
+            startGroup(`Download and extract ${url}`, log);
             const started = Date.now();
-            archived = await downloadAndExtract(url, prefix, fetcher, caching ? archive : undefined);
+            archived = await downloadAndExtract(url, prefix, fetcher, caching ? archive : undefined, log);
             info(`Done in ${Math.round((Date.now() - started) / 1000)} s`);
             endGroup();
         }
@@ -85960,7 +86165,7 @@ function tarballPrefix(version, isRoot, toolCache) {
 /** The system tar, not whatever is first on PATH. */
 const linuxFetcher = {
     get: httpGet,
-    spawnTar: (args) => spawnTar('/usr/bin/tar', args)
+    spawnTar: (args, log) => spawnTar('/usr/bin/tar', args, log)
 };
 /**
  * What the tarball needs from the host and cannot bring along.
@@ -85980,15 +86185,17 @@ async function hostToolWarnings() {
 /**
  * Install the ROCm 10.x Linux tarball, for distros without an AMD repo.
  */
-async function installLinuxTarball(inputs, fetcher = linuxFetcher, cache = cacheFor(inputs)) {
+async function installLinuxTarball(inputs, fetcher = linuxFetcher, cache = cacheFor(inputs), log) {
     const family = linuxFamily(inputs.gfx);
     const prefix = tarballPrefix(inputs.version, process.getuid?.() === 0, process.env['RUNNER_TOOL_CACHE']);
     if (inputs.components.some((c) => c !== 'dev')) {
         warning('Input "components" has no effect with the tarball; it is installed ' +
             'whole.');
     }
-    for (const warning$1 of await hostToolWarnings())
+    for (const warning$1 of await hostToolWarnings()) {
         warning(warning$1);
+        log?.line(`Warning: ${warning$1}`);
+    }
     const cacheHit = await installTarball({
         url: linuxTarballUrl(inputs.version, family),
         prefix,
@@ -85996,7 +86203,7 @@ async function installLinuxTarball(inputs, fetcher = linuxFetcher, cache = cache
         stamp: `${family} ${inputs.version}`,
         cacheKey: tarballKey('linux', family, inputs.version),
         join: path$2.posix.join
-    }, fetcher, cache);
+    }, fetcher, cache, log);
     return { root: prefix, cacheHit };
 }
 
@@ -86014,13 +86221,13 @@ function windowsPrefix(version, drive = 'C:') {
 }
 const defaultFetcher = {
     get: httpGet,
-    spawnTar(args) {
+    spawnTar(args, log) {
         const tar = path$2.win32.join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'tar.exe');
-        return spawnTar(tar, args);
+        return spawnTar(tar, args, log);
     }
 };
 /** Install the ROCm 10.x tarball on Windows. */
-async function installWindows(inputs, fetcher = defaultFetcher, cache = cacheFor(inputs)) {
+async function installWindows(inputs, fetcher = defaultFetcher, cache = cacheFor(inputs), log) {
     const family = windowsFamily(inputs.gfx);
     const prefix = windowsPrefix(inputs.version, process.env['SystemDrive']);
     const hipcc = path$2.win32.join(prefix, 'bin', 'hipcc.exe');
@@ -86036,7 +86243,7 @@ async function installWindows(inputs, fetcher = defaultFetcher, cache = cacheFor
         stamp,
         cacheKey: tarballKey('windows', family, inputs.version),
         join: path$2.win32.join
-    }, fetcher, cache);
+    }, fetcher, cache, log);
     return { root: prefix, cacheHit };
 }
 
@@ -86156,10 +86363,14 @@ function parseFingerprints(colonOutput) {
  * Download the AMD signing key and refuse it unless it carries the expected
  * fingerprint. Returns the path of the ASCII-armored key file.
  */
-async function fetchCheckedKey() {
+async function fetchCheckedKey(log) {
+    log?.line(`Downloading the signing key ${KEY_URL}`);
     const keyFile = await downloadTool(KEY_URL);
     const shown = await getExecOutput('gpg', ['--show-keys', '--with-colons', keyFile], { silent: true });
-    if (!parseFingerprints(shown.stdout).includes(KEY_FINGERPRINT)) {
+    const fingerprints = parseFingerprints(shown.stdout);
+    log?.line(`Key fingerprints: ${fingerprints.join(' ') || '(none)'}; ` +
+        `expected ${KEY_FINGERPRINT}`);
+    if (!fingerprints.includes(KEY_FINGERPRINT)) {
         throw new Error(`The downloaded AMD signing key does not match the expected fingerprint ` +
             `${KEY_FINGERPRINT}. Refusing to trust it.`);
     }
@@ -86188,7 +86399,7 @@ async function isAlreadyInstalled(pm, packages, version, prefix) {
  * Install ROCm 10.x from the multi-arch package repo. The steps are the same
  * on every distro; only the package manager differs.
  */
-async function installMultiArch(inputs, distro, pm, cache = cacheFor(inputs)) {
+async function installMultiArch(inputs, distro, pm, cache = cacheFor(inputs), log) {
     const packages = packageNames(inputs.version, inputs.gfx, inputs.components, pm.kind);
     const prefix = installPrefix(inputs.version);
     if (await isAlreadyInstalled(pm, packages, inputs.version, prefix)) {
@@ -86196,19 +86407,19 @@ async function installMultiArch(inputs, distro, pm, cache = cacheFor(inputs)) {
             `(${packages.join(' ')}); nothing to do.`);
         return { root: prefix, cacheHit: true };
     }
-    startGroup(`Configure the AMD ROCm ${pm.kind} repository`);
-    await pm.ensurePrereqs();
-    await pm.addRepo(distro, await fetchCheckedKey());
+    startGroup(`Configure the AMD ROCm ${pm.kind} repository`, log);
+    await pm.ensurePrereqs(log);
+    await pm.addRepo(distro, await fetchCheckedKey(log), log);
     endGroup();
-    startGroup(`Install ${packages.join(' ')}`);
+    startGroup(`Install ${packages.join(' ')}`, log);
     const cacheHit = await withDownloadDir(async (downloadDir) => {
-        await pm.install(packages, { downloadDir });
+        await pm.install(packages, { downloadDir, log });
         requireHipcc(prefix);
     }, {
         cache,
         flow: pm.kind,
         key: packageKey(distro, pm.kind, inputs.version, packages)
-    });
+    }, log);
     endGroup();
     return { root: prefix, cacheHit };
 }
@@ -86259,12 +86470,12 @@ const NO_WEAK_DEPS = '--setopt=install_weak_deps=False';
  */
 const DNF_PREREQS = ['ca-certificates', 'gnupg2'];
 /** Install those of `packages` that are missing; no dnf call otherwise. */
-async function ensureRpmPackages(packages) {
+async function ensureRpmPackages(packages, log) {
     const missing = await missingRpms(packages);
     if (missing.length === 0)
         return;
     info(`Installing missing prerequisites: ${missing.join(' ')}`);
-    await asRoot([...DNF, 'install', NO_WEAK_DEPS, ...missing]);
+    await asRoot([...DNF, 'install', NO_WEAK_DEPS, ...missing], log);
 }
 /**
  * dnf options that keep the .rpms in `dir`, under
@@ -86291,20 +86502,20 @@ const dnf = {
     kind: 'dnf',
     hostPackages: HIPCC_HOST_PACKAGES,
     installedVersions: rpmVersions,
-    async ensurePrereqs() {
-        await ensureRpmPackages(DNF_PREREQS);
+    async ensurePrereqs(log) {
+        await ensureRpmPackages(DNF_PREREQS, log);
     },
-    async addRepo(distro, keyFile) {
-        await asRoot(['install', '-D', '-m', '0644', keyFile, KEY_PATH]);
-        await asRoot(['rpm', '--import', KEY_PATH]);
+    async addRepo(distro, keyFile, log) {
+        await asRoot(['install', '-D', '-m', '0644', keyFile, KEY_PATH], log);
+        await asRoot(['rpm', '--import', KEY_PATH], log);
         const tmp = path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), 'amdrocm.repo');
         fs$1.writeFileSync(tmp, buildRepoFile$1(distro));
-        await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH$1]);
+        await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH$1], log);
     },
-    async install(packages, { downloadDir } = {}) {
+    async install(packages, { downloadDir, log } = {}) {
         const keep = downloadDir ? keepRpmsIn(downloadDir) : [];
         // Fetch and verify the AMD metadata first -> chech signature
-        await asRoot([...DNF, ...keep, 'makecache', '--repo', REPO_ID$1]);
+        await asRoot([...DNF, ...keep, 'makecache', '--repo', REPO_ID$1], log);
         await asRoot([
             ...DNF,
             ...keep,
@@ -86312,7 +86523,7 @@ const dnf = {
             NO_WEAK_DEPS,
             ...packages,
             ...HIPCC_HOST_PACKAGES
-        ]);
+        ], log);
     }
 };
 
@@ -86351,22 +86562,22 @@ const zypper = {
     kind: 'zypper',
     hostPackages: HIPCC_HOST_PACKAGES,
     installedVersions: rpmVersions,
-    async ensurePrereqs() {
+    async ensurePrereqs(log) {
         const missing = await missingRpms(ZYPPER_PREREQS);
         if (missing.length === 0)
             return;
         info(`Installing missing prerequisites: ${missing.join(' ')}`);
-        await asRoot([...ZYPPER, 'install', NO_RECOMMENDS, ...missing]);
+        await asRoot([...ZYPPER, 'install', NO_RECOMMENDS, ...missing], log);
     },
-    async addRepo(distro, keyFile) {
-        await asRoot(['rpm', '--import', keyFile]);
+    async addRepo(distro, keyFile, log) {
+        await asRoot(['rpm', '--import', keyFile], log);
         const tmp = path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), 'amdrocm.repo');
         fs$1.writeFileSync(tmp, buildRepoFile(distro));
-        await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH]);
+        await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH], log);
     },
-    async install(packages, { downloadDir } = {}) {
+    async install(packages, { downloadDir, log } = {}) {
         // Fetch and verify the AMD metadata first - > fail signature
-        await asRoot([...ZYPPER, 'refresh', REPO_ID]);
+        await asRoot([...ZYPPER, 'refresh', REPO_ID], log);
         await asRoot([
             ...ZYPPER,
             // Packages land in <dir>/amdrocm/, as the repo keeps them at its root.
@@ -86375,7 +86586,7 @@ const zypper = {
             NO_RECOMMENDS,
             ...packages,
             ...HIPCC_HOST_PACKAGES
-        ]);
+        ], log);
     }
 };
 
@@ -86389,115 +86600,6 @@ const MANAGERS = {
 };
 function packageManagerFor(kind) {
     return kind ? MANAGERS[kind] : undefined;
-}
-
-/** Lines kept in memory for the failure message. */
-const TAIL_LINES = 200;
-/** Where the install log goes: RUNNER_TEMP, so the runner cleans it up. */
-function logPath(suffix) {
-    return path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), `setup-rocm-${suffix}`);
-}
-/**
- * The full output of an install: commands, package manager and download
- * output. Written to a file for the `log-file` output, with the last lines
- * kept in memory so a failure message never re-reads a large file.
- *
- * The log must never fail the install: if the file cannot be written, it
- * warns once and keeps only the in-memory tail.
- */
-class InstallLog {
-    keep;
-    fd;
-    file;
-    lines = [];
-    /** The last line of the previous chunk, until its newline arrives. */
-    partial = '';
-    constructor(keep = TAIL_LINES) {
-        this.keep = keep;
-    }
-    /** The log file, or undefined when it could not be opened. */
-    get path() {
-        return this.file;
-    }
-    /** Create (or truncate) `file` and log to it from now on. */
-    open(file) {
-        try {
-            fs$1.mkdirSync(path$2.dirname(file), { recursive: true });
-            this.fd = fs$1.openSync(file, 'w');
-            this.file = file;
-        }
-        catch (error) {
-            this.fail(`open ${file}`, error);
-        }
-        return this;
-    }
-    /** Raw command output; may end in the middle of a line. */
-    chunk(data) {
-        const text = data.toString();
-        this.write(text);
-        const parts = (this.partial + text).split(/\r?\n/);
-        this.partial = parts.pop() ?? '';
-        for (const line of parts)
-            this.remember(line);
-    }
-    /** One complete line. */
-    line(text) {
-        this.chunk(`${this.flushPartial()}${text}\n`);
-    }
-    /** A header that separates the steps of the install. */
-    section(title) {
-        this.line(`==== ${title} (${new Date().toISOString()}) ====`);
-    }
-    /** The last `n` lines logged, oldest first. */
-    tail(n = this.keep) {
-        const all = this.partial ? [...this.lines, this.partial] : this.lines;
-        return all.slice(-n);
-    }
-    close() {
-        if (this.fd === undefined)
-            return;
-        try {
-            fs$1.closeSync(this.fd);
-        }
-        catch {
-            // Nothing left to write; the runner removes RUNNER_TEMP anyway.
-        }
-        this.fd = undefined;
-    }
-    /** Start a new line if the last chunk did not end with one. */
-    flushPartial() {
-        return this.partial ? '\n' : '';
-    }
-    remember(line) {
-        this.lines.push(line);
-        if (this.lines.length > this.keep)
-            this.lines.shift();
-    }
-    write(text) {
-        if (this.fd === undefined)
-            return;
-        try {
-            fs$1.writeSync(this.fd, text);
-        }
-        catch (error) {
-            this.fail(`write ${this.file}`, error);
-        }
-    }
-    fail(what, error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        warning(`Could not ${what} for the install log (${reason}); ` +
-            `continuing without a log file.`);
-        if (this.fd !== undefined) {
-            try {
-                fs$1.closeSync(this.fd);
-            }
-            catch {
-                // Already failing; the warning above says so.
-            }
-        }
-        this.fd = undefined;
-        this.file = undefined;
-    }
 }
 
 const FAMILIES = [
@@ -86670,18 +86772,18 @@ async function run() {
             `(${plan.scheme}, gfx: ${plan.inputs.gfx.join(',') || 'all'})`);
         if (plan.platform.os === 'linux' && plan.platform.noPackageRepo) {
             warning(`${plan.platform.noPackageRepo} Installing the ROCm tarball instead.`);
-            finish(await installLinuxTarball(plan.inputs), 'linux', plan);
+            finish(await installLinuxTarball(plan.inputs, undefined, cacheFor(plan.inputs), log), 'linux', plan);
             return;
         }
         if (plan.platform.os === 'linux' && plan.scheme === 'multiarch') {
             const pm = packageManagerFor(plan.platform.packageManager);
             if (!pm)
                 throw new Error('No package manager for this distro.'); // makePlan checked
-            finish(await installMultiArch(plan.inputs, plan.platform.distro, pm), 'linux', plan);
+            finish(await installMultiArch(plan.inputs, plan.platform.distro, pm, cacheFor(plan.inputs), log), 'linux', plan);
             return;
         }
         if (plan.platform.os === 'linux' && plan.scheme === 'legacy') {
-            finish(await installLegacy(plan.inputs, plan.platform.distro), 'linux', plan);
+            finish(await installLegacy(plan.inputs, plan.platform.distro, cacheFor(plan.inputs), log), 'linux', plan);
             return;
         }
         if (plan.platform.os === 'windows') {
@@ -86689,7 +86791,7 @@ async function run() {
                 throw new Error(`ROCm ${plan.inputs.version} is not available on Windows through ` +
                     `this action. Windows supports ROCm 10.x only.`);
             }
-            finish(await installWindows(plan.inputs), 'windows', plan);
+            finish(await installWindows(plan.inputs, undefined, cacheFor(plan.inputs), log), 'windows', plan);
             return;
         }
         throw new Error(`No install flow for ${plan.platform.os} / ${plan.scheme}.`);

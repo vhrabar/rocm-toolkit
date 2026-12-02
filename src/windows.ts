@@ -7,6 +7,7 @@ import {
   type InstallResult
 } from './cache.js'
 import type { Inputs } from './inputs.js'
+import type { InstallLog } from './log.js'
 import {
   TARBALL_BASE,
   httpGet,
@@ -40,13 +41,13 @@ export function windowsPrefix(version: string, drive = 'C:'): string {
 
 export const defaultFetcher: Fetcher = {
   get: httpGet,
-  spawnTar(args) {
+  spawnTar(args, log) {
     const tar = path.win32.join(
       process.env['SystemRoot'] ?? 'C:\\Windows',
       'System32',
       'tar.exe'
     )
-    return spawnTar(tar, args)
+    return spawnTar(tar, args, log)
   }
 }
 
@@ -54,7 +55,8 @@ export const defaultFetcher: Fetcher = {
 export async function installWindows(
   inputs: Inputs,
   fetcher: Fetcher = defaultFetcher,
-  cache: Cache = cacheFor(inputs)
+  cache: Cache = cacheFor(inputs),
+  log?: InstallLog
 ): Promise<InstallResult> {
   const family = windowsFamily(inputs.gfx)
   const prefix = windowsPrefix(inputs.version, process.env['SystemDrive'])
@@ -78,7 +80,8 @@ export async function installWindows(
       join: path.win32.join
     },
     fetcher,
-    cache
+    cache,
+    log
   )
   return { root: prefix, cacheHit }
 }

@@ -2,6 +2,7 @@ import * as core from '@actions/core'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import { noCache, type Cache } from '../cache.js'
+import { startGroup, type InstallLog } from '../log.js'
 import {
   MARKER_FILE,
   downloadAndExtract,
@@ -34,9 +35,10 @@ export function archivePath(
   return target.join(process.env['RUNNER_TEMP'] ?? os.tmpdir(), name)
 }
 
-function emptyPrefix(prefix: string): void {
+function emptyPrefix(prefix: string, log?: InstallLog): void {
   if (fs.existsSync(prefix)) {
     core.info(`Removing the previous install in ${prefix}`)
+    log?.line(`Removing the previous install in ${prefix}`)
     fs.rmSync(prefix, { recursive: true, force: true })
   }
   fs.mkdirSync(prefix, { recursive: true })
@@ -50,20 +52,21 @@ function emptyPrefix(prefix: string): void {
 async function extractCached(
   archive: string,
   prefix: string,
-  fetcher: Fetcher
+  fetcher: Fetcher,
+  log?: InstallLog
 ): Promise<boolean> {
-  core.startGroup(`Extract the cached ${archive}`)
+  startGroup(`Extract the cached ${archive}`, log)
   try {
     const started = Date.now()
-    await extractFile(archive, prefix, fetcher)
+    await extractFile(archive, prefix, fetcher, log)
     core.info(`Done in ${Math.round((Date.now() - started) / 1000)} s`)
     return true
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
-    core.warning(
-      `Could not extract the cached tarball (${reason}); downloading it instead.`
-    )
-    emptyPrefix(prefix)
+    const message = `Could not extract the cached tarball (${reason}); downloading it instead.`
+    core.warning(message)
+    log?.line(message)
+    emptyPrefix(prefix, log)
     return false
   } finally {
     core.endGroup()
@@ -80,7 +83,8 @@ async function extractCached(
 export async function installTarball(
   target: TarballTarget,
   fetcher: Fetcher,
-  cache: Cache = noCache
+  cache: Cache = noCache,
+  log?: InstallLog
 ): Promise<boolean> {
   const { url, prefix, hipcc, stamp, cacheKey } = target
   const marker = target.join(prefix, MARKER_FILE)
@@ -91,10 +95,11 @@ export async function installTarball(
     fs.readFileSync(marker, 'utf8').trim() === stamp
   if (upToDate) {
     core.info(`ROCm ${stamp} is already installed in ${prefix}`)
+    log?.line(`ROCm ${stamp} is already installed in ${prefix}`)
     return true
   }
 
-  emptyPrefix(prefix)
+  emptyPrefix(prefix, log)
 
   const caching = cache.enabled
   const archive = archivePath(target)
@@ -102,17 +107,18 @@ export async function installTarball(
     const fromCache =
       caching &&
       (await cache.restore([archive], cacheKey)) &&
-      (await extractCached(archive, prefix, fetcher))
+      (await extractCached(archive, prefix, fetcher, log))
 
     let archived = false
     if (!fromCache) {
-      core.startGroup(`Download and extract ${url}`)
+      startGroup(`Download and extract ${url}`, log)
       const started = Date.now()
       archived = await downloadAndExtract(
         url,
         prefix,
         fetcher,
-        caching ? archive : undefined
+        caching ? archive : undefined,
+        log
       )
       core.info(`Done in ${Math.round((Date.now() - started) / 1000)} s`)
       core.endGroup()

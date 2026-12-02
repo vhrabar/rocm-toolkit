@@ -1,7 +1,7 @@
 import * as core from '@actions/core'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
-import type { InstallResult } from './cache.js'
+import { cacheFor, type InstallResult } from './cache.js'
 import { parseInputs, type Inputs } from './inputs.js'
 import { describePlan, failureMessage } from './context.js'
 import { applyEnv, buildEnv } from './env.js'
@@ -115,14 +115,29 @@ export async function run(): Promise<void> {
       core.warning(
         `${plan.platform.noPackageRepo} Installing the ROCm tarball instead.`
       )
-      finish(await installLinuxTarball(plan.inputs), 'linux', plan)
+      finish(
+        await installLinuxTarball(
+          plan.inputs,
+          undefined,
+          cacheFor(plan.inputs),
+          log
+        ),
+        'linux',
+        plan
+      )
       return
     }
     if (plan.platform.os === 'linux' && plan.scheme === 'multiarch') {
       const pm = packageManagerFor(plan.platform.packageManager)
       if (!pm) throw new Error('No package manager for this distro.') // makePlan checked
       finish(
-        await installMultiArch(plan.inputs, plan.platform.distro, pm),
+        await installMultiArch(
+          plan.inputs,
+          plan.platform.distro,
+          pm,
+          cacheFor(plan.inputs),
+          log
+        ),
         'linux',
         plan
       )
@@ -130,7 +145,12 @@ export async function run(): Promise<void> {
     }
     if (plan.platform.os === 'linux' && plan.scheme === 'legacy') {
       finish(
-        await installLegacy(plan.inputs, plan.platform.distro),
+        await installLegacy(
+          plan.inputs,
+          plan.platform.distro,
+          cacheFor(plan.inputs),
+          log
+        ),
         'linux',
         plan
       )
@@ -143,7 +163,16 @@ export async function run(): Promise<void> {
             `this action. Windows supports ROCm 10.x only.`
         )
       }
-      finish(await installWindows(plan.inputs), 'windows', plan)
+      finish(
+        await installWindows(
+          plan.inputs,
+          undefined,
+          cacheFor(plan.inputs),
+          log
+        ),
+        'windows',
+        plan
+      )
       return
     }
     throw new Error(`No install flow for ${plan.platform.os} / ${plan.scheme}.`)

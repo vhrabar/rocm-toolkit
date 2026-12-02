@@ -2,7 +2,11 @@ import { jest } from '@jest/globals'
 import { EventEmitter } from 'node:events'
 import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
-const core = { warning: jest.fn(), info: jest.fn() }
+const core = {
+  isDebug: jest.fn(() => false),
+  warning: jest.fn(),
+  info: jest.fn()
+}
 const which = jest.fn<(tool: string, check?: boolean) => Promise<string>>()
 const installTarball =
   jest.fn<
@@ -124,7 +128,8 @@ describe('installLinuxTarball', () => {
         cacheKey: 'setup-rocm-v1-linux-gfx120X-all-10.1.0'
       }),
       tarball.linuxFetcher,
-      expect.objectContaining({ restore: expect.any(Function) })
+      expect.objectContaining({ restore: expect.any(Function) }),
+      undefined
     )
     expect(core.warning).not.toHaveBeenCalled()
   })
@@ -168,7 +173,8 @@ describe('installLinuxTarball', () => {
     expect(installTarball).toHaveBeenCalledWith(
       expect.anything(),
       tarball.linuxFetcher,
-      expect.objectContaining({ enabled: false })
+      expect.objectContaining({ enabled: false }),
+      undefined
     )
   })
 

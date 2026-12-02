@@ -1,3 +1,4 @@
+import type { InstallLog } from '../log.js'
 import type { PackageManagerKind } from '../platform.js'
 
 export interface InstallOptions {
@@ -6,6 +7,8 @@ export interface InstallOptions {
    * cache. It must exist; it is left owned by root.
    */
   readonly downloadDir?: string
+  /** Where the package manager's output goes. */
+  readonly log?: InstallLog
 }
 
 /**
@@ -22,9 +25,9 @@ export interface PackageManager {
    */
   installedVersions(pkg: string): Promise<string[]>
   /** Install the tools the key check and repo setup need, if missing. */
-  ensurePrereqs(): Promise<void>
+  ensurePrereqs(log?: InstallLog): Promise<void>
   /** Trust the checked key file and register the repo for `distro`. */
-  addRepo(distro: string, keyFile: string): Promise<void>
+  addRepo(distro: string, keyFile: string, log?: InstallLog): Promise<void>
   /** Refresh metadata and install `packages`. */
   install(packages: readonly string[], options?: InstallOptions): Promise<void>
 }

@@ -6,6 +6,7 @@ import {
   type InstallResult
 } from '../cache.js'
 import type { Inputs } from '../inputs.js'
+import { startGroup, type InstallLog } from '../log.js'
 import { withDownloadDir } from './downloads.js'
 import { fetchCheckedKey } from './key.js'
 import { packageNames } from './packages.js'
@@ -41,7 +42,8 @@ export async function installMultiArch(
   inputs: Inputs,
   distro: string,
   pm: PackageManager,
-  cache: Cache = cacheFor(inputs)
+  cache: Cache = cacheFor(inputs),
+  log?: InstallLog
 ): Promise<InstallResult> {
   const packages = packageNames(
     inputs.version,
@@ -58,22 +60,23 @@ export async function installMultiArch(
     return { root: prefix, cacheHit: true }
   }
 
-  core.startGroup(`Configure the AMD ROCm ${pm.kind} repository`)
-  await pm.ensurePrereqs()
-  await pm.addRepo(distro, await fetchCheckedKey())
+  startGroup(`Configure the AMD ROCm ${pm.kind} repository`, log)
+  await pm.ensurePrereqs(log)
+  await pm.addRepo(distro, await fetchCheckedKey(log), log)
   core.endGroup()
 
-  core.startGroup(`Install ${packages.join(' ')}`)
+  startGroup(`Install ${packages.join(' ')}`, log)
   const cacheHit = await withDownloadDir(
     async (downloadDir) => {
-      await pm.install(packages, { downloadDir })
+      await pm.install(packages, { downloadDir, log })
       requireHipcc(prefix)
     },
     {
       cache,
       flow: pm.kind,
       key: packageKey(distro, pm.kind, inputs.version, packages)
-    }
+    },
+    log
   )
   core.endGroup()
 

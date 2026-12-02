@@ -5,6 +5,7 @@ import { actionsCacheModule, fakeCache } from './helpers/fake-cache.js'
 import { fakeFetcher } from './helpers/fake-fetcher.js'
 
 const core = {
+  isDebug: jest.fn(() => false),
   startGroup: jest.fn(),
   endGroup: jest.fn(),
   info: jest.fn(),
@@ -216,7 +217,7 @@ describe('defaultFetcher.spawnTar', () => {
     expect(spawnMock).toHaveBeenCalledWith(
       'C:\\Windows\\System32\\tar.exe',
       ['-xzf', '-', '-C', 'C:\\dest'],
-      expect.objectContaining({ stdio: ['pipe', 'inherit', 'inherit'] })
+      expect.objectContaining({ stdio: ['pipe', 'inherit', 'pipe'] })
     )
   })
 

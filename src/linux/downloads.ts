@@ -3,6 +3,7 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import type { Cache, PackageFlow } from '../cache.js'
+import type { InstallLog } from '../log.js'
 import { reclaim } from './root.js'
 
 /**
@@ -65,14 +66,15 @@ export interface DownloadCache {
  */
 export async function withDownloadDir(
   install: (dir: string) => Promise<void>,
-  cached?: DownloadCache
+  cached?: DownloadCache,
+  log?: InstallLog
 ): Promise<boolean> {
   const dir = downloadDir()
   try {
     remove(dir)
   } catch {
     // Left behind as root's by a run that was cancelled mid-install.
-    await reclaim(dir)
+    await reclaim(dir, log)
     remove(dir)
   }
   fs.mkdirSync(dir, { recursive: true })
@@ -88,7 +90,7 @@ export async function withDownloadDir(
   } finally {
     let owned = false
     try {
-      await reclaim(dir)
+      await reclaim(dir, log)
       owned = true
     } catch (error) {
       core.warning(

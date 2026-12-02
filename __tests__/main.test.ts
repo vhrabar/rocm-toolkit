@@ -6,6 +6,7 @@ import type { InstallResult } from '../src/cache.js'
 import type { Platform } from '../src/platform.js'
 
 const core = {
+  isDebug: jest.fn(() => false),
   getInput: jest.fn<(name: string) => string>(),
   info: jest.fn(),
   warning: jest.fn(),
@@ -38,10 +39,14 @@ jest.unstable_mockModule('../src/context.js', () => ({
   describePlan,
   failureMessage
 }))
+jest.unstable_mockModule('../src/cache.js', () => ({
+  cacheFor: jest.fn(() => ({ enabled: false }))
+}))
 const detectPlatform = jest.fn()
 jest.unstable_mockModule('../src/platform.js', () => ({ detectPlatform }))
 
 const { makePlan, run } = await import('../src/main.js')
+const { InstallLog } = await import('../src/log.js')
 
 const raw = {
   version: '10.1.0',
@@ -166,7 +171,9 @@ describe('run', () => {
     expect(installMultiArch).toHaveBeenLastCalledWith(
       expect.objectContaining({ version: '10.1.0' }),
       distro,
-      expect.objectContaining({ kind: packageManager })
+      expect.objectContaining({ kind: packageManager }),
+      expect.objectContaining({ enabled: false }),
+      expect.any(InstallLog)
     )
   })
 
@@ -187,7 +194,10 @@ describe('run', () => {
       `${reason} Installing the ROCm tarball instead.`
     )
     expect(installLinuxTarball).toHaveBeenCalledWith(
-      expect.objectContaining({ version: '10.1.0' })
+      expect.objectContaining({ version: '10.1.0' }),
+      undefined,
+      expect.objectContaining({ enabled: false }),
+      expect.any(InstallLog)
     )
     expect(installMultiArch).not.toHaveBeenCalledWith(
       expect.anything(),

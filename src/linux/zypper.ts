@@ -47,35 +47,38 @@ export const zypper: PackageManager = {
   hostPackages: HIPCC_HOST_PACKAGES,
   installedVersions: rpmVersions,
 
-  async ensurePrereqs() {
+  async ensurePrereqs(log) {
     const missing = await missingRpms(ZYPPER_PREREQS)
     if (missing.length === 0) return
     core.info(`Installing missing prerequisites: ${missing.join(' ')}`)
-    await asRoot([...ZYPPER, 'install', NO_RECOMMENDS, ...missing])
+    await asRoot([...ZYPPER, 'install', NO_RECOMMENDS, ...missing], log)
   },
 
-  async addRepo(distro, keyFile) {
-    await asRoot(['rpm', '--import', keyFile])
+  async addRepo(distro, keyFile, log) {
+    await asRoot(['rpm', '--import', keyFile], log)
 
     const tmp = path.join(
       process.env['RUNNER_TEMP'] ?? os.tmpdir(),
       'amdrocm.repo'
     )
     fs.writeFileSync(tmp, buildRepoFile(distro))
-    await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH])
+    await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH], log)
   },
 
-  async install(packages, { downloadDir } = {}) {
+  async install(packages, { downloadDir, log } = {}) {
     // Fetch and verify the AMD metadata first - > fail signature
-    await asRoot([...ZYPPER, 'refresh', REPO_ID])
-    await asRoot([
-      ...ZYPPER,
-      // Packages land in <dir>/amdrocm/, as the repo keeps them at its root.
-      ...(downloadDir ? ['--pkg-cache-dir', downloadDir] : []),
-      'install',
-      NO_RECOMMENDS,
-      ...packages,
-      ...HIPCC_HOST_PACKAGES
-    ])
+    await asRoot([...ZYPPER, 'refresh', REPO_ID], log)
+    await asRoot(
+      [
+        ...ZYPPER,
+        // Packages land in <dir>/amdrocm/, as the repo keeps them at its root.
+        ...(downloadDir ? ['--pkg-cache-dir', downloadDir] : []),
+        'install',
+        NO_RECOMMENDS,
+        ...packages,
+        ...HIPCC_HOST_PACKAGES
+      ],
+      log
+    )
   }
 }
