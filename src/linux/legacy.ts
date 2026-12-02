@@ -119,7 +119,7 @@ export async function installLegacy(
       `ROCm ${inputs.version} is already installed in ${prefix} ` +
         `(${packages.join(' ')}); nothing to do.`
     )
-    return { root: prefix, cacheHit: true }
+    return { root: prefix, source: 'reused' }
   }
 
   const base = listingUrl(inputs.version, codename)
@@ -143,7 +143,7 @@ export async function installLegacy(
   core.endGroup()
 
   startGroup(`Install ${packages.join(' ')}`, log)
-  const cacheHit = await withDownloadDir(
+  const hit = await withDownloadDir(
     async (dir) => {
       await asRoot(
         [
@@ -168,5 +168,5 @@ export async function installLegacy(
   )
   core.endGroup()
 
-  return { root: prefix, cacheHit }
+  return { root: prefix, source: hit ? 'cache' : 'download' }
 }

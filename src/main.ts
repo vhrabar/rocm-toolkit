@@ -1,7 +1,7 @@
 import * as core from '@actions/core'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
-import { cacheFor, type InstallResult } from './cache.js'
+import { cacheFor, isCacheHit, type InstallResult } from './cache.js'
 import { parseInputs, type Inputs } from './inputs.js'
 import {
   LOG_TAIL_LINES,
@@ -17,6 +17,7 @@ import { packageManagerFor } from './linux/managers.js'
 import { installLinuxTarball } from './linux/tarball.js'
 import { installWindows } from './windows.js'
 import { InstallLog, logPath } from './log.js'
+import { prefixSize, writeSummary } from './summary.js'
 import { detectPlatform, type Os, type Platform } from './platform.js'
 import { parseVersion, selectScheme, type Scheme } from './versions.js'
 
@@ -85,11 +86,6 @@ export function makePlan(
   return { inputs, platform, scheme }
 }
 
-/** Export the environment and outputs for a finished install. */
-function finish(result: InstallResult, os: Os, plan: Plan): void {
-  applyEnv(buildEnv(result.root, os), os, plan.inputs.version, result.cacheHit)
-}
-
 /**
  * Open the install log and set the `log-file` output right away, so a
  * failed install still points to it. Starts with the plan, the same lines
@@ -116,7 +112,53 @@ async function diagnose(
   }
 }
 
+/** Run the install flow for `plan`. */
+async function install(
+  plan: Plan,
+  log: InstallLog
+): Promise<{ result: InstallResult; os: Os }> {
+  const { inputs, platform, scheme } = plan
+  const cache = cacheFor(inputs)
+  if (platform.os === 'linux' && platform.noPackageRepo) {
+    core.warning(
+      `${platform.noPackageRepo} Installing the ROCm tarball instead.`
+    )
+    return {
+      result: await installLinuxTarball(inputs, undefined, cache, log),
+      os: 'linux'
+    }
+  }
+  if (platform.os === 'linux' && scheme === 'multiarch') {
+    const pm = packageManagerFor(platform.packageManager)
+    if (!pm) throw new Error('No package manager for this distro.') // makePlan checked
+    return {
+      result: await installMultiArch(inputs, platform.distro, pm, cache, log),
+      os: 'linux'
+    }
+  }
+  if (platform.os === 'linux' && scheme === 'legacy') {
+    return {
+      result: await installLegacy(inputs, platform.distro, cache, log),
+      os: 'linux'
+    }
+  }
+  if (platform.os === 'windows') {
+    if (scheme !== 'multiarch') {
+      throw new Error(
+        `ROCm ${inputs.version} is not available on Windows through ` +
+          `this action. Windows supports ROCm 10.x only.`
+      )
+    }
+    return {
+      result: await installWindows(inputs, undefined, cache, log),
+      os: 'windows'
+    }
+  }
+  throw new Error(`No install flow for ${platform.os} / ${scheme}.`)
+}
+
 export async function run(): Promise<void> {
+  const started = Date.now()
   let plan: Plan | undefined
   let log: InstallLog | undefined
   let planLines = 0
@@ -134,77 +176,35 @@ export async function run(): Promise<void> {
       `Plan: ROCm ${plan.inputs.version} on ${plan.platform.os} ` +
         `(${plan.scheme}, gfx: ${plan.inputs.gfx.join(',') || 'all'})`
     )
-    if (plan.platform.os === 'linux' && plan.platform.noPackageRepo) {
-      core.warning(
-        `${plan.platform.noPackageRepo} Installing the ROCm tarball instead.`
-      )
-      finish(
-        await installLinuxTarball(
-          plan.inputs,
-          undefined,
-          cacheFor(plan.inputs),
-          log
-        ),
-        'linux',
-        plan
-      )
-      return
-    }
-    if (plan.platform.os === 'linux' && plan.scheme === 'multiarch') {
-      const pm = packageManagerFor(plan.platform.packageManager)
-      if (!pm) throw new Error('No package manager for this distro.') // makePlan checked
-      finish(
-        await installMultiArch(
-          plan.inputs,
-          plan.platform.distro,
-          pm,
-          cacheFor(plan.inputs),
-          log
-        ),
-        'linux',
-        plan
-      )
-      return
-    }
-    if (plan.platform.os === 'linux' && plan.scheme === 'legacy') {
-      finish(
-        await installLegacy(
-          plan.inputs,
-          plan.platform.distro,
-          cacheFor(plan.inputs),
-          log
-        ),
-        'linux',
-        plan
-      )
-      return
-    }
-    if (plan.platform.os === 'windows') {
-      if (plan.scheme !== 'multiarch') {
-        throw new Error(
-          `ROCm ${plan.inputs.version} is not available on Windows through ` +
-            `this action. Windows supports ROCm 10.x only.`
-        )
-      }
-      finish(
-        await installWindows(
-          plan.inputs,
-          undefined,
-          cacheFor(plan.inputs),
-          log
-        ),
-        'windows',
-        plan
-      )
-      return
-    }
-    throw new Error(`No install flow for ${plan.platform.os} / ${plan.scheme}.`)
+    const { result, os: target } = await install(plan, log)
+    applyEnv(
+      buildEnv(result.root, target),
+      target,
+      plan.inputs.version,
+      isCacheHit(result.source)
+    )
+    await writeSummary({
+      version: plan.inputs.version,
+      plan: describePlan(plan),
+      result: { ...result, diskUsed: prefixSize(result.root) },
+      durationMs: Date.now() - started,
+      logFile: log.path
+    })
   } catch (error) {
     const diagnostics = log ? await diagnose(log, planLines, marks) : undefined
     const message = failureMessage(error, plan, diagnostics)
     log?.section('Failed')
     log?.line(message)
     core.setFailed(message)
+    if (plan) {
+      await writeSummary({
+        version: plan.inputs.version,
+        plan: describePlan(plan),
+        durationMs: Date.now() - started,
+        logFile: log?.path,
+        error: message
+      })
+    }
   } finally {
     log?.close()
   }

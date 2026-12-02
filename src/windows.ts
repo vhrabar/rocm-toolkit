@@ -70,7 +70,7 @@ export async function installWindows(
     )
   }
 
-  const cacheHit = await installTarball(
+  const source = await installTarball(
     {
       url: tarballUrl(inputs.version, family),
       prefix,
@@ -83,5 +83,5 @@ export async function installWindows(
     cache,
     log
   )
-  return { root: prefix, cacheHit }
+  return { root: prefix, source }
 }

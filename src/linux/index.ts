@@ -57,7 +57,7 @@ export async function installMultiArch(
       `ROCm ${inputs.version} is already installed in ${prefix} ` +
         `(${packages.join(' ')}); nothing to do.`
     )
-    return { root: prefix, cacheHit: true }
+    return { root: prefix, source: 'reused' }
   }
 
   startGroup(`Configure the AMD ROCm ${pm.kind} repository`, log)
@@ -66,7 +66,7 @@ export async function installMultiArch(
   core.endGroup()
 
   startGroup(`Install ${packages.join(' ')}`, log)
-  const cacheHit = await withDownloadDir(
+  const hit = await withDownloadDir(
     async (downloadDir) => {
       await pm.install(packages, { downloadDir, log })
       requireHipcc(prefix)
@@ -80,5 +80,5 @@ export async function installMultiArch(
   )
   core.endGroup()
 
-  return { root: prefix, cacheHit }
+  return { root: prefix, source: hit ? 'cache' : 'download' }
 }

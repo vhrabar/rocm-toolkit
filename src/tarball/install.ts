@@ -1,7 +1,7 @@
 import * as core from '@actions/core'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
-import { noCache, type Cache } from '../cache.js'
+import { noCache, type Cache, type InstallSource } from '../cache.js'
 import { startGroup, type InstallLog } from '../log.js'
 import {
   MARKER_FILE,
@@ -77,15 +77,14 @@ async function extractCached(
  * Install a ROCm tarball into `prefix`, idempotently: an install with the
  * same stamp is kept, anything else in `prefix` is replaced. The tarball
  * comes from `cache` when it has it, otherwise from `url`, and is then
- * saved to `cache`. Returns true if nothing was downloaded: the install was
- * already there or came from the cache.
+ * saved to `cache`. Returns where the install came from.
  */
 export async function installTarball(
   target: TarballTarget,
   fetcher: Fetcher,
   cache: Cache = noCache,
   log?: InstallLog
-): Promise<boolean> {
+): Promise<InstallSource> {
   const { url, prefix, hipcc, stamp, cacheKey } = target
   const marker = target.join(prefix, MARKER_FILE)
 
@@ -96,7 +95,7 @@ export async function installTarball(
   if (upToDate) {
     core.info(`ROCm ${stamp} is already installed in ${prefix}`)
     log?.line(`ROCm ${stamp} is already installed in ${prefix}`)
-    return true
+    return 'reused'
   }
 
   emptyPrefix(prefix, log)
@@ -133,7 +132,7 @@ export async function installTarball(
     fs.writeFileSync(marker, `${stamp}\n`)
 
     if (archived) await cache.save([archive], cacheKey)
-    return fromCache
+    return fromCache ? 'cache' : 'download'
   } finally {
     // The tarball can be several GB; it is not needed once extracted.
     if (caching) fs.rmSync(archive, { force: true })

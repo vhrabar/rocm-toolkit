@@ -50,7 +50,16 @@ jest.unstable_mockModule('../src/diagnostics.js', () => ({
   systemLogTails
 }))
 jest.unstable_mockModule('../src/cache.js', () => ({
-  cacheFor: jest.fn(() => ({ enabled: false }))
+  cacheFor: jest.fn(() => ({ enabled: false })),
+  isCacheHit: (source: string): boolean => source !== 'download'
+}))
+const writeSummary = jest.fn<(data: unknown) => Promise<void>>()
+const prefixSize = jest.fn<(dir: string) => number | undefined>(
+  () => 3 * 2 ** 30
+)
+jest.unstable_mockModule('../src/summary.js', () => ({
+  prefixSize,
+  writeSummary
 }))
 const detectPlatform = jest.fn()
 jest.unstable_mockModule('../src/platform.js', () => ({ detectPlatform }))
@@ -120,7 +129,7 @@ describe('run', () => {
     )
     installMultiArch.mockResolvedValueOnce({
       root: '/opt/rocm/core-10.1',
-      cacheHit: false
+      source: 'download'
     })
     await run()
     expect(core.setFailed).not.toHaveBeenCalled()
@@ -166,6 +175,7 @@ describe('run', () => {
       expect.anything()
     )
     expect(fs.readdirSync(temp)).toEqual([])
+    expect(writeSummary).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -216,16 +226,20 @@ describe('run', () => {
     )
   })
 
-  it.each([true, false])(
-    'exports the result and cache-hit=%s after an install',
-    async (cacheHit) => {
+  it.each([
+    ['download' as const, false],
+    ['cache' as const, true],
+    ['reused' as const, true]
+  ])(
+    'exports the result and, for %s, cache-hit=%s after an install',
+    async (source, cacheHit) => {
       core.getInput.mockImplementation(
         (name) => (raw as Record<string, string>)[name] ?? ''
       )
       detectPlatform.mockReturnValue(linux)
       installMultiArch.mockResolvedValueOnce({
         root: '/opt/rocm/core-10.1',
-        cacheHit
+        source
       })
       await run()
       expect(core.setFailed).not.toHaveBeenCalled()
@@ -286,10 +300,51 @@ describe('run', () => {
     )
     installMultiArch.mockResolvedValueOnce({
       root: '/opt/rocm/core-10.1',
-      cacheHit: false
+      source: 'download'
     })
     await run()
     expect(systemLogTails).not.toHaveBeenCalled()
+  })
+
+  it('writes a job summary after an install', async () => {
+    core.getInput.mockImplementation(
+      (name) => (raw as Record<string, string>)[name] ?? ''
+    )
+    installMultiArch.mockResolvedValueOnce({
+      root: '/opt/rocm/core-10.1',
+      source: 'cache'
+    })
+    await run()
+    expect(prefixSize).toHaveBeenCalledWith('/opt/rocm/core-10.1')
+    expect(writeSummary).toHaveBeenCalledTimes(1)
+    expect(writeSummary).toHaveBeenCalledWith({
+      version: '10.1.0',
+      plan: ['ROCm:     10.1.0 (multiarch flow)'],
+      result: {
+        root: '/opt/rocm/core-10.1',
+        source: 'cache',
+        diskUsed: 3 * 2 ** 30
+      },
+      durationMs: expect.any(Number),
+      logFile: logFile()
+    })
+  })
+
+  it('writes a job summary with the error when the install fails', async () => {
+    core.getInput.mockImplementation(
+      (name) => (raw as Record<string, string>)[name] ?? ''
+    )
+    installMultiArch.mockRejectedValueOnce(new Error('apt-get failed'))
+    await run()
+    expect(prefixSize).not.toHaveBeenCalled()
+    expect(writeSummary).toHaveBeenCalledTimes(1)
+    expect(writeSummary).toHaveBeenCalledWith({
+      version: '10.1.0',
+      plan: ['ROCm:     10.1.0 (multiarch flow)'],
+      durationMs: expect.any(Number),
+      logFile: logFile(),
+      error: 'apt-get failed [with context]'
+    })
   })
 
   it('reports invalid input through setFailed', async () => {

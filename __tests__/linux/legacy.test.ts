@@ -165,7 +165,7 @@ describe('installLegacy', () => {
     })
     await expect(legacy.installLegacy(inputs, 'ubuntu2404')).resolves.toEqual({
       root: '/opt/rocm-7.2.4',
-      cacheHit: true
+      source: 'reused'
     })
     expect(tc.downloadTool).not.toHaveBeenCalled()
     expect(execMock.exec).not.toHaveBeenCalled()
@@ -188,7 +188,7 @@ describe('installLegacy', () => {
 
   it('installs the repo package, then the ROCm packages', async () => {
     const result = await legacy.installLegacy(inputs, 'ubuntu2404')
-    expect(result).toEqual({ root: '/opt/rocm-7.2.4', cacheHit: false })
+    expect(result).toEqual({ root: '/opt/rocm-7.2.4', source: 'download' })
     const debPath = '/tmp/amdgpu-install_7.2.4.70204-1_all.deb'
     expect(tc.downloadTool).toHaveBeenCalledWith(
       'https://repo.radeon.com/amdgpu-install/7.2.4/ubuntu/noble/' +
@@ -227,7 +227,7 @@ describe('installLegacy', () => {
     fsMock.readdirSync.mockReturnValue(['rocm-hip-runtime-dev_7.2.4_amd64.deb'])
     const cache = fakeCache()
     const result = await legacy.installLegacy(inputs, 'ubuntu2404', cache)
-    expect(result).toEqual({ root: '/opt/rocm-7.2.4', cacheHit: false })
+    expect(result).toEqual({ root: '/opt/rocm-7.2.4', source: 'download' })
     const paths = [`${downloadDir()}/*.deb`]
     const key = packageKey('ubuntu2404', 'legacy', '7.2.4', [
       'rocm-hip-runtime-dev',
@@ -240,7 +240,7 @@ describe('installLegacy', () => {
   it('reports a hit when the .debs came from the cache', async () => {
     const cache = fakeCache({ hit: true })
     const result = await legacy.installLegacy(inputs, 'ubuntu2404', cache)
-    expect(result.cacheHit).toBe(true)
+    expect(result.source).toBe('cache')
     expect(cache.save).not.toHaveBeenCalled()
   })
 

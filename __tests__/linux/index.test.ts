@@ -228,7 +228,7 @@ describe('installMultiArch', () => {
 
   it('configures apt, installs packages and returns the prefix', async () => {
     const result = await installMultiArch(inputs, 'ubuntu2404', apt)
-    expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: false })
+    expect(result).toEqual({ root: '/opt/rocm/core-10.1', source: 'download' })
     const calls = execMock.exec.mock.calls.map(([cmd, args]) => [
       cmd,
       ...(args ?? [])
@@ -340,7 +340,10 @@ describe('installMultiArch', () => {
     it('on a miss, restores, installs, then saves the .debs', async () => {
       const cache = fakeCache()
       const result = await installMultiArch(inputs, 'ubuntu2404', apt, cache)
-      expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: false })
+      expect(result).toEqual({
+        root: '/opt/rocm/core-10.1',
+        source: 'download'
+      })
       expect(cache.restore).toHaveBeenCalledWith(paths, key)
       expect(cache.save).toHaveBeenCalledWith(paths, key)
 
@@ -356,7 +359,7 @@ describe('installMultiArch', () => {
     it('on a hit, still installs, from the restored .debs, and does not save', async () => {
       const cache = fakeCache({ hit: true })
       const result = await installMultiArch(inputs, 'ubuntu2404', apt, cache)
-      expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: true })
+      expect(result).toEqual({ root: '/opt/rocm/core-10.1', source: 'cache' })
       expect(execOrder(isInstall)).toHaveLength(1)
       expect(cache.save).not.toHaveBeenCalled()
     })
@@ -491,7 +494,7 @@ describe('installMultiArch', () => {
         return 0
       })
       const result = await installMultiArch(inputs, 'ubuntu2404', apt)
-      expect(result.cacheHit).toBe(false)
+      expect(result.source).toBe('download')
       expect(core.warning).toHaveBeenCalledWith(
         expect.stringContaining('chown failed')
       )
@@ -517,7 +520,7 @@ describe('installMultiArch', () => {
     it('reuses it without touching apt, the key or the repo', async () => {
       await expect(
         installMultiArch(inputs, 'ubuntu2404', apt)
-      ).resolves.toEqual({ root: '/opt/rocm/core-10.1', cacheHit: true })
+      ).resolves.toEqual({ root: '/opt/rocm/core-10.1', source: 'reused' })
       expect(execMock.exec).not.toHaveBeenCalled()
       expect(tc.downloadTool).not.toHaveBeenCalled()
       expect(fsMock.writeFileSync).not.toHaveBeenCalled()
@@ -526,14 +529,14 @@ describe('installMultiArch', () => {
     it('ignores the epoch in the installed version', async () => {
       installed['amdrocm-core-dev10.1-gfx1200'] = '1:10.1.0-3'
       const result = await installMultiArch(inputs, 'ubuntu2404', apt)
-      expect(result.cacheHit).toBe(true)
+      expect(result.source).toBe('reused')
     })
 
     it('installs when the installed patch version differs', async () => {
       // Same package name (MAJOR.MINOR only), different release.
       installed['amdrocm-core-dev10.1-gfx1200'] = '10.1.1-1'
       const result = await installMultiArch(inputs, 'ubuntu2404', apt)
-      expect(result.cacheHit).toBe(false)
+      expect(result.source).toBe('download')
       expect(execMock.exec).toHaveBeenCalled()
     })
 
@@ -543,7 +546,7 @@ describe('installMultiArch', () => {
         'ubuntu2404',
         apt
       )
-      expect(result.cacheHit).toBe(false)
+      expect(result.source).toBe('download')
       expect(execMock.exec).toHaveBeenCalledWith(
         'sudo',
         expect.arrayContaining(['amdrocm-core-dev10.1-gfx1100']),

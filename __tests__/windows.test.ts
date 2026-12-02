@@ -107,7 +107,7 @@ describe('installWindows', () => {
       return { stdin, done: new Promise<void>((r) => stdin.on('end', r)) }
     })
     const result = await windows.installWindows(inputs, fetcher)
-    expect(result).toEqual({ root: PREFIX, cacheHit: false })
+    expect(result).toEqual({ root: PREFIX, source: 'download' })
     expect(calls.url).toBe(
       'https://stable.repo.amd.com/rocm/core/tarball/' +
         'therock-dist-windows-gfx120X-all-10.1.0.tar.gz'
@@ -126,7 +126,7 @@ describe('installWindows', () => {
     const { fetcher } = fakeFetcher({})
     expect(await windows.installWindows(inputs, fetcher)).toEqual({
       root: PREFIX,
-      cacheHit: true
+      source: 'reused'
     })
     expect(fetcher.get).not.toHaveBeenCalled()
     expect(fsMock.rmSync).not.toHaveBeenCalled()
@@ -164,7 +164,7 @@ describe('installWindows', () => {
     fsMock.createReadStream.mockReturnValueOnce(Readable.from(['cached']))
     await expect(
       windows.installWindows(inputs, fetcher, cache)
-    ).resolves.toEqual({ root: PREFIX, cacheHit: true })
+    ).resolves.toEqual({ root: PREFIX, source: 'cache' })
     expect(cache.restore).toHaveBeenCalledWith(
       ['D:\\a\\_temp\\therock-dist-windows-gfx120X-all-10.1.0.tar.gz'],
       'setup-rocm-v1-windows-gfx120X-all-10.1.0'

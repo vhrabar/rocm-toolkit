@@ -108,7 +108,7 @@ export async function installLinuxTarball(
     log?.line(`Warning: ${warning}`)
   }
 
-  const cacheHit = await installTarball(
+  const source = await installTarball(
     {
       url: linuxTarballUrl(inputs.version, family),
       prefix,
@@ -121,5 +121,5 @@ export async function installLinuxTarball(
     cache,
     log
   )
-  return { root: prefix, cacheHit }
+  return { root: prefix, source }
 }

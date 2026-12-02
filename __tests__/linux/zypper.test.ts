@@ -177,7 +177,7 @@ describe('installMultiArch with zypper', () => {
       stdout: args.includes('--qf') ? '10.1.0\n' : ''
     }))
     const result = await installMultiArch(inputs, 'sles15', zypper)
-    expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: true })
+    expect(result).toEqual({ root: '/opt/rocm/core-10.1', source: 'reused' })
     expect(execMock.exec).not.toHaveBeenCalled()
   })
 
@@ -185,7 +185,7 @@ describe('installMultiArch with zypper', () => {
     fsMock.readdirSync.mockReturnValue(['amdrocm/x.rpm'])
     const cache = fakeCache({ hit: true })
     const result = await installMultiArch(inputs, 'sles15', zypper, cache)
-    expect(result.cacheHit).toBe(true)
+    expect(result.source).toBe('cache')
     expect(cache.restore).toHaveBeenCalledWith(
       [`${downloadDir()}/**/*.rpm`],
       packageKey('sles15', 'zypper', '10.1.0', [
@@ -196,7 +196,7 @@ describe('installMultiArch with zypper', () => {
 
   it('runs the whole flow as root, with RPM package names', async () => {
     const result = await installMultiArch(inputs, 'sles15', zypper)
-    expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: false })
+    expect(result).toEqual({ root: '/opt/rocm/core-10.1', source: 'download' })
     expect(calls()).toEqual([
       ['rpm', '--import', '/tmp/key.gpg'],
       [

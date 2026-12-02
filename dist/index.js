@@ -1,8 +1,8 @@
 import * as os from 'os';
-import os__default from 'os';
+import os__default, { EOL as EOL$1 } from 'os';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
-import { promises, writeFileSync, existsSync } from 'fs';
+import { promises, constants as constants$6, writeFileSync, existsSync } from 'fs';
 import * as path$1 from 'path';
 import * as http from 'http';
 import http__default from 'http';
@@ -40,7 +40,7 @@ import { setTimeout as setTimeout$1 } from 'timers';
 import * as fs$1 from 'node:fs';
 import fs__default from 'node:fs';
 import * as os$1 from 'node:os';
-import os__default$1, { EOL as EOL$1 } from 'node:os';
+import os__default$1, { EOL as EOL$2 } from 'node:os';
 import * as stream from 'stream';
 import { Readable } from 'stream';
 import { URL as URL$1 } from 'url';
@@ -28674,7 +28674,7 @@ function requireUndici () {
 var undiciExports = requireUndici();
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-var __awaiter$h = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
+var __awaiter$i = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
         function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
@@ -28750,8 +28750,8 @@ class HttpClientResponse {
         this.message = message;
     }
     readBody() {
-        return __awaiter$h(this, void 0, void 0, function* () {
-            return new Promise((resolve) => __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
+            return new Promise((resolve) => __awaiter$i(this, void 0, void 0, function* () {
                 let output = Buffer.alloc(0);
                 this.message.on('data', (chunk) => {
                     output = Buffer.concat([output, chunk]);
@@ -28763,8 +28763,8 @@ class HttpClientResponse {
         });
     }
     readBodyBuffer() {
-        return __awaiter$h(this, void 0, void 0, function* () {
-            return new Promise((resolve) => __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
+            return new Promise((resolve) => __awaiter$i(this, void 0, void 0, function* () {
                 const chunks = [];
                 this.message.on('data', (chunk) => {
                     chunks.push(chunk);
@@ -28815,42 +28815,42 @@ class HttpClient {
         }
     }
     options(requestUrl, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('OPTIONS', requestUrl, null, additionalHeaders || {});
         });
     }
     get(requestUrl, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('GET', requestUrl, null, additionalHeaders || {});
         });
     }
     del(requestUrl, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('DELETE', requestUrl, null, additionalHeaders || {});
         });
     }
     post(requestUrl, data, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('POST', requestUrl, data, additionalHeaders || {});
         });
     }
     patch(requestUrl, data, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('PATCH', requestUrl, data, additionalHeaders || {});
         });
     }
     put(requestUrl, data, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('PUT', requestUrl, data, additionalHeaders || {});
         });
     }
     head(requestUrl, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('HEAD', requestUrl, null, additionalHeaders || {});
         });
     }
     sendStream(verb, requestUrl, stream, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request(verb, requestUrl, stream, additionalHeaders);
         });
     }
@@ -28859,14 +28859,14 @@ class HttpClient {
      * Be aware that not found returns a null.  Other errors (4xx, 5xx) reject the promise
      */
     getJson(requestUrl_1) {
-        return __awaiter$h(this, arguments, void 0, function* (requestUrl, additionalHeaders = {}) {
+        return __awaiter$i(this, arguments, void 0, function* (requestUrl, additionalHeaders = {}) {
             additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
             const res = yield this.get(requestUrl, additionalHeaders);
             return this._processResponse(res, this.requestOptions);
         });
     }
     postJson(requestUrl_1, obj_1) {
-        return __awaiter$h(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
+        return __awaiter$i(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
             const data = JSON.stringify(obj, null, 2);
             additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
             additionalHeaders[Headers.ContentType] =
@@ -28876,7 +28876,7 @@ class HttpClient {
         });
     }
     putJson(requestUrl_1, obj_1) {
-        return __awaiter$h(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
+        return __awaiter$i(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
             const data = JSON.stringify(obj, null, 2);
             additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
             additionalHeaders[Headers.ContentType] =
@@ -28886,7 +28886,7 @@ class HttpClient {
         });
     }
     patchJson(requestUrl_1, obj_1) {
-        return __awaiter$h(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
+        return __awaiter$i(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
             const data = JSON.stringify(obj, null, 2);
             additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
             additionalHeaders[Headers.ContentType] =
@@ -28901,7 +28901,7 @@ class HttpClient {
      * Prefer get, del, post and patch
      */
     request(verb, requestUrl, data, headers) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             if (this._disposed) {
                 throw new Error('Client has already been disposed.');
             }
@@ -28997,7 +28997,7 @@ class HttpClient {
      * @param data
      */
     requestRaw(info, data) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return new Promise((resolve, reject) => {
                 function callbackForResult(err, res) {
                     if (err) {
@@ -29278,15 +29278,15 @@ class HttpClient {
         return baseUserAgent;
     }
     _performExponentialBackoff(retryNumber) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             retryNumber = Math.min(ExponentialBackoffCeiling, retryNumber);
             const ms = ExponentialBackoffTimeSlice * Math.pow(2, retryNumber);
             return new Promise(resolve => setTimeout(() => resolve(), ms));
         });
     }
     _processResponse(res, options) {
-        return __awaiter$h(this, void 0, void 0, function* () {
-            return new Promise((resolve, reject) => __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
+            return new Promise((resolve, reject) => __awaiter$i(this, void 0, void 0, function* () {
                 const statusCode = res.message.statusCode || 0;
                 const response = {
                     statusCode,
@@ -29352,7 +29352,7 @@ class HttpClient {
 }
 const lowercaseKeys = (obj) => Object.keys(obj).reduce((c, k) => ((c[k.toLowerCase()] = obj[k]), c), {});
 
-var __awaiter$g = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
+var __awaiter$h = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
         function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
@@ -29378,7 +29378,7 @@ class BearerCredentialHandler {
         return false;
     }
     handleAuthentication() {
-        return __awaiter$g(this, void 0, void 0, function* () {
+        return __awaiter$h(this, void 0, void 0, function* () {
             throw new Error('not implemented');
         });
     }
@@ -29394,7 +29394,7 @@ class BearerCredentialHandler {
     });
 };
 
-(undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
+var __awaiter$g = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
         function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
@@ -29404,6 +29404,268 @@ class BearerCredentialHandler {
     });
 };
 const { access: access$1, appendFile, writeFile } = promises;
+const SUMMARY_ENV_VAR = 'GITHUB_STEP_SUMMARY';
+class Summary {
+    constructor() {
+        this._buffer = '';
+    }
+    /**
+     * Finds the summary file path from the environment, rejects if env var is not found or file does not exist
+     * Also checks r/w permissions.
+     *
+     * @returns step summary file path
+     */
+    filePath() {
+        return __awaiter$g(this, void 0, void 0, function* () {
+            if (this._filePath) {
+                return this._filePath;
+            }
+            const pathFromEnv = process.env[SUMMARY_ENV_VAR];
+            if (!pathFromEnv) {
+                throw new Error(`Unable to find environment variable for $${SUMMARY_ENV_VAR}. Check if your runtime environment supports job summaries.`);
+            }
+            try {
+                yield access$1(pathFromEnv, constants$6.R_OK | constants$6.W_OK);
+            }
+            catch (_a) {
+                throw new Error(`Unable to access summary file: '${pathFromEnv}'. Check if the file has correct read/write permissions.`);
+            }
+            this._filePath = pathFromEnv;
+            return this._filePath;
+        });
+    }
+    /**
+     * Wraps content in an HTML tag, adding any HTML attributes
+     *
+     * @param {string} tag HTML tag to wrap
+     * @param {string | null} content content within the tag
+     * @param {[attribute: string]: string} attrs key-value list of HTML attributes to add
+     *
+     * @returns {string} content wrapped in HTML element
+     */
+    wrap(tag, content, attrs = {}) {
+        const htmlAttrs = Object.entries(attrs)
+            .map(([key, value]) => ` ${key}="${value}"`)
+            .join('');
+        if (!content) {
+            return `<${tag}${htmlAttrs}>`;
+        }
+        return `<${tag}${htmlAttrs}>${content}</${tag}>`;
+    }
+    /**
+     * Writes text in the buffer to the summary buffer file and empties buffer. Will append by default.
+     *
+     * @param {SummaryWriteOptions} [options] (optional) options for write operation
+     *
+     * @returns {Promise<Summary>} summary instance
+     */
+    write(options) {
+        return __awaiter$g(this, void 0, void 0, function* () {
+            const overwrite = !!(options === null || options === void 0 ? void 0 : options.overwrite);
+            const filePath = yield this.filePath();
+            const writeFunc = overwrite ? writeFile : appendFile;
+            yield writeFunc(filePath, this._buffer, { encoding: 'utf8' });
+            return this.emptyBuffer();
+        });
+    }
+    /**
+     * Clears the summary buffer and wipes the summary file
+     *
+     * @returns {Summary} summary instance
+     */
+    clear() {
+        return __awaiter$g(this, void 0, void 0, function* () {
+            return this.emptyBuffer().write({ overwrite: true });
+        });
+    }
+    /**
+     * Returns the current summary buffer as a string
+     *
+     * @returns {string} string of summary buffer
+     */
+    stringify() {
+        return this._buffer;
+    }
+    /**
+     * If the summary buffer is empty
+     *
+     * @returns {boolen} true if the buffer is empty
+     */
+    isEmptyBuffer() {
+        return this._buffer.length === 0;
+    }
+    /**
+     * Resets the summary buffer without writing to summary file
+     *
+     * @returns {Summary} summary instance
+     */
+    emptyBuffer() {
+        this._buffer = '';
+        return this;
+    }
+    /**
+     * Adds raw text to the summary buffer
+     *
+     * @param {string} text content to add
+     * @param {boolean} [addEOL=false] (optional) append an EOL to the raw text (default: false)
+     *
+     * @returns {Summary} summary instance
+     */
+    addRaw(text, addEOL = false) {
+        this._buffer += text;
+        return addEOL ? this.addEOL() : this;
+    }
+    /**
+     * Adds the operating system-specific end-of-line marker to the buffer
+     *
+     * @returns {Summary} summary instance
+     */
+    addEOL() {
+        return this.addRaw(EOL$1);
+    }
+    /**
+     * Adds an HTML codeblock to the summary buffer
+     *
+     * @param {string} code content to render within fenced code block
+     * @param {string} lang (optional) language to syntax highlight code
+     *
+     * @returns {Summary} summary instance
+     */
+    addCodeBlock(code, lang) {
+        const attrs = Object.assign({}, (lang && { lang }));
+        const element = this.wrap('pre', this.wrap('code', code), attrs);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML list to the summary buffer
+     *
+     * @param {string[]} items list of items to render
+     * @param {boolean} [ordered=false] (optional) if the rendered list should be ordered or not (default: false)
+     *
+     * @returns {Summary} summary instance
+     */
+    addList(items, ordered = false) {
+        const tag = ordered ? 'ol' : 'ul';
+        const listItems = items.map(item => this.wrap('li', item)).join('');
+        const element = this.wrap(tag, listItems);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML table to the summary buffer
+     *
+     * @param {SummaryTableCell[]} rows table rows
+     *
+     * @returns {Summary} summary instance
+     */
+    addTable(rows) {
+        const tableBody = rows
+            .map(row => {
+            const cells = row
+                .map(cell => {
+                if (typeof cell === 'string') {
+                    return this.wrap('td', cell);
+                }
+                const { header, data, colspan, rowspan } = cell;
+                const tag = header ? 'th' : 'td';
+                const attrs = Object.assign(Object.assign({}, (colspan && { colspan })), (rowspan && { rowspan }));
+                return this.wrap(tag, data, attrs);
+            })
+                .join('');
+            return this.wrap('tr', cells);
+        })
+            .join('');
+        const element = this.wrap('table', tableBody);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds a collapsable HTML details element to the summary buffer
+     *
+     * @param {string} label text for the closed state
+     * @param {string} content collapsable content
+     *
+     * @returns {Summary} summary instance
+     */
+    addDetails(label, content) {
+        const element = this.wrap('details', this.wrap('summary', label) + content);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML image tag to the summary buffer
+     *
+     * @param {string} src path to the image you to embed
+     * @param {string} alt text description of the image
+     * @param {SummaryImageOptions} options (optional) addition image attributes
+     *
+     * @returns {Summary} summary instance
+     */
+    addImage(src, alt, options) {
+        const { width, height } = options || {};
+        const attrs = Object.assign(Object.assign({}, (width && { width })), (height && { height }));
+        const element = this.wrap('img', null, Object.assign({ src, alt }, attrs));
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML section heading element
+     *
+     * @param {string} text heading text
+     * @param {number | string} [level=1] (optional) the heading level, default: 1
+     *
+     * @returns {Summary} summary instance
+     */
+    addHeading(text, level) {
+        const tag = `h${level}`;
+        const allowedTag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(tag)
+            ? tag
+            : 'h1';
+        const element = this.wrap(allowedTag, text);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML thematic break (<hr>) to the summary buffer
+     *
+     * @returns {Summary} summary instance
+     */
+    addSeparator() {
+        const element = this.wrap('hr', null);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML line break (<br>) to the summary buffer
+     *
+     * @returns {Summary} summary instance
+     */
+    addBreak() {
+        const element = this.wrap('br', null);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML blockquote to the summary buffer
+     *
+     * @param {string} text quote text
+     * @param {string} cite (optional) citation url
+     *
+     * @returns {Summary} summary instance
+     */
+    addQuote(text, cite) {
+        const attrs = Object.assign({}, (cite && { cite }));
+        const element = this.wrap('blockquote', text, attrs);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML anchor tag to the summary buffer
+     *
+     * @param {string} text link text/content
+     * @param {string} href hyperlink
+     *
+     * @returns {Summary} summary instance
+     */
+    addLink(text, href) {
+        const element = this.wrap('a', text, { href });
+        return this.addRaw(element).addEOL();
+    }
+}
+const _summary = new Summary();
+const summary = _summary;
 
 var __awaiter$f = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
@@ -37628,7 +37890,7 @@ let AbortError$1 = class AbortError extends Error {
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 function log(message, ...args) {
-    process$1.stderr.write(`${require$$0$5.format(message, ...args)}${EOL$1}`);
+    process$1.stderr.write(`${require$$0$5.format(message, ...args)}${EOL$2}`);
 }
 
 // Copyright (c) Microsoft Corporation.
@@ -84899,6 +85161,10 @@ function packageKey(distro, pm, version, packages) {
     const hash = createHash('sha256').update(list).digest('hex').slice(0, 12);
     return `${keyPrefix()}-${distro}-${pm}-${version}-${hash}`;
 }
+/** The `cache-hit` output: true unless ROCm was downloaded. */
+function isCacheHit(source) {
+    return source !== 'download';
+}
 function describe$1(error) {
     return error instanceof Error ? error.message : String(error);
 }
@@ -85790,7 +86056,7 @@ async function installLegacy(inputs, distro, cache = cacheFor(inputs), log) {
     if (hasHipcc(prefix) && (await allInstalled(packages))) {
         info(`ROCm ${inputs.version} is already installed in ${prefix} ` +
             `(${packages.join(' ')}); nothing to do.`);
-        return { root: prefix, cacheHit: true };
+        return { root: prefix, source: 'reused' };
     }
     const base = listingUrl(inputs.version, codename);
     startGroup(`Find the amdgpu-install package for ROCm ${inputs.version}`, log);
@@ -85810,7 +86076,7 @@ async function installLegacy(inputs, distro, cache = cacheFor(inputs), log) {
     await asRoot([...APT_GET, 'update'], log);
     endGroup();
     startGroup(`Install ${packages.join(' ')}`, log);
-    const cacheHit = await withDownloadDir(async (dir) => {
+    const hit = await withDownloadDir(async (dir) => {
         await asRoot([
             ...APT_GET,
             ...keepDebsIn(dir),
@@ -85827,7 +86093,7 @@ async function installLegacy(inputs, distro, cache = cacheFor(inputs), log) {
         key: packageKey(distro, 'legacy', inputs.version, packages)
     }, log);
     endGroup();
-    return { root: prefix, cacheHit };
+    return { root: prefix, source: hit ? 'cache' : 'download' };
 }
 
 const TARBALL_BASE = 'https://stable.repo.amd.com/rocm/core/tarball';
@@ -86117,8 +86383,7 @@ async function extractCached(archive, prefix, fetcher, log) {
  * Install a ROCm tarball into `prefix`, idempotently: an install with the
  * same stamp is kept, anything else in `prefix` is replaced. The tarball
  * comes from `cache` when it has it, otherwise from `url`, and is then
- * saved to `cache`. Returns true if nothing was downloaded: the install was
- * already there or came from the cache.
+ * saved to `cache`. Returns where the install came from.
  */
 async function installTarball(target, fetcher, cache = noCache, log) {
     const { url, prefix, hipcc, stamp, cacheKey } = target;
@@ -86129,7 +86394,7 @@ async function installTarball(target, fetcher, cache = noCache, log) {
     if (upToDate) {
         info(`ROCm ${stamp} is already installed in ${prefix}`);
         log?.line(`ROCm ${stamp} is already installed in ${prefix}`);
-        return true;
+        return 'reused';
     }
     emptyPrefix(prefix, log);
     const caching = cache.enabled;
@@ -86153,7 +86418,7 @@ async function installTarball(target, fetcher, cache = noCache, log) {
         fs$1.writeFileSync(marker, `${stamp}\n`);
         if (archived)
             await cache.save([archive], cacheKey);
-        return fromCache;
+        return fromCache ? 'cache' : 'download';
     }
     finally {
         // The tarball can be several GB; it is not needed once extracted.
@@ -86219,7 +86484,7 @@ async function installLinuxTarball(inputs, fetcher = linuxFetcher, cache = cache
         warning(warning$1);
         log?.line(`Warning: ${warning$1}`);
     }
-    const cacheHit = await installTarball({
+    const source = await installTarball({
         url: linuxTarballUrl(inputs.version, family),
         prefix,
         hipcc: path$2.posix.join(prefix, 'bin', 'hipcc'),
@@ -86227,7 +86492,7 @@ async function installLinuxTarball(inputs, fetcher = linuxFetcher, cache = cache
         cacheKey: tarballKey('linux', family, inputs.version),
         join: path$2.posix.join
     }, fetcher, cache, log);
-    return { root: prefix, cacheHit };
+    return { root: prefix, source };
 }
 
 /** Windows has the client families only. */
@@ -86259,7 +86524,7 @@ async function installWindows(inputs, fetcher = defaultFetcher, cache = cacheFor
         warning('Input "components" has no effect on Windows; the tarball is installed ' +
             'whole.');
     }
-    const cacheHit = await installTarball({
+    const source = await installTarball({
         url: tarballUrl(inputs.version, family),
         prefix,
         hipcc,
@@ -86267,7 +86532,7 @@ async function installWindows(inputs, fetcher = defaultFetcher, cache = cacheFor
         cacheKey: tarballKey('windows', family, inputs.version),
         join: path$2.win32.join
     }, fetcher, cache, log);
-    return { root: prefix, cacheHit };
+    return { root: prefix, source };
 }
 
 /**
@@ -86564,14 +86829,14 @@ async function installMultiArch(inputs, distro, pm, cache = cacheFor(inputs), lo
     if (await isAlreadyInstalled(pm, packages, inputs.version, prefix)) {
         info(`ROCm ${inputs.version} is already installed in ${prefix} ` +
             `(${packages.join(' ')}); nothing to do.`);
-        return { root: prefix, cacheHit: true };
+        return { root: prefix, source: 'reused' };
     }
     startGroup(`Configure the AMD ROCm ${pm.kind} repository`, log);
     await pm.ensurePrereqs(log);
     await pm.addRepo(distro, await fetchCheckedKey(log), log);
     endGroup();
     startGroup(`Install ${packages.join(' ')}`, log);
-    const cacheHit = await withDownloadDir(async (downloadDir) => {
+    const hit = await withDownloadDir(async (downloadDir) => {
         await pm.install(packages, { downloadDir, log });
         requireHipcc(prefix);
     }, {
@@ -86580,7 +86845,7 @@ async function installMultiArch(inputs, distro, pm, cache = cacheFor(inputs), lo
         key: packageKey(distro, pm.kind, inputs.version, packages)
     }, log);
     endGroup();
-    return { root: prefix, cacheHit };
+    return { root: prefix, source: hit ? 'cache' : 'download' };
 }
 
 /**
@@ -86761,6 +87026,102 @@ function packageManagerFor(kind) {
     return kind ? MANAGERS[kind] : undefined;
 }
 
+const SOURCES = {
+    download: 'downloaded from AMD',
+    cache: 'restored from the Actions cache',
+    reused: 'already installed on the runner'
+};
+function formatDuration(ms) {
+    const seconds = Math.round(ms / 1000);
+    if (seconds < 60)
+        return `${seconds} s`;
+    return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+/** "Packages: a b" -> ["Packages", "a b"]. */
+function planRow(line) {
+    const colon = line.indexOf(':');
+    if (colon < 0)
+        return ['', line.trim()];
+    return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
+}
+/** A table cell: pipes escaped, newlines flattened. */
+function cell(text) {
+    return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+}
+function code(text) {
+    return `<code>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
+}
+/** The job summary as markdown: a heading, one table, and the error. */
+function renderSummary(data) {
+    const ok = data.error === undefined;
+    const rows = data.plan.map(planRow);
+    if (data.result) {
+        rows.push(['Installed in', code(data.result.root)]);
+        rows.push([
+            'Cache hit',
+            `${data.result.source !== 'download'} (${SOURCES[data.result.source]})`
+        ]);
+        rows.push([
+            'Disk used',
+            data.result.diskUsed === undefined
+                ? 'unknown'
+                : formatBytes(data.result.diskUsed)
+        ]);
+    }
+    rows.push(['Duration', formatDuration(data.durationMs)]);
+    if (data.logFile)
+        rows.push(['Install log', code(data.logFile)]);
+    const lines = [
+        ok
+            ? `### ✅ ROCm ${data.version} installed`
+            : `### ❌ ROCm ${data.version} install failed`,
+        '',
+        '| | |',
+        '|---|---|',
+        ...rows.map(([label, value]) => `| ${cell(label)} | ${cell(value)} |`)
+    ];
+    if (!ok) {
+        lines.push('', '<details><summary>Error</summary>', '', '```', (data.error ?? '').replace(/```/g, "'''"), '```', '', '</details>');
+    }
+    return `${lines.join('\n')}\n`;
+}
+/**
+ * Bytes in the files under `dir`, without following symlinks (ROCm has
+ * many, some pointing outside the prefix). Undefined if it cannot be read.
+ */
+function prefixSize(dir) {
+    try {
+        let total = 0;
+        const pending = [dir];
+        for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+            for (const entry of fs$1.readdirSync(next, { withFileTypes: true })) {
+                const full = path$2.join(next, entry.name);
+                if (entry.isDirectory())
+                    pending.push(full);
+                else if (entry.isFile())
+                    total += fs$1.lstatSync(full).size;
+            }
+        }
+        return total;
+    }
+    catch {
+        return undefined;
+    }
+}
+/**
+ * Append the summary to the job summary. Only a warning if that fails, e.g.
+ * when GITHUB_STEP_SUMMARY is not set outside Actions.
+ */
+async function writeSummary(data) {
+    try {
+        await summary.addRaw(renderSummary(data)).write();
+    }
+    catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        warning(`Could not write the job summary: ${reason}`);
+    }
+}
+
 const FAMILIES = [
     {
         repo: 'ubuntu',
@@ -86903,10 +87264,6 @@ function makePlan(raw, detect) {
     }
     return { inputs, platform, scheme };
 }
-/** Export the environment and outputs for a finished install. */
-function finish(result, os, plan) {
-    applyEnv(buildEnv(result.root, os), os, plan.inputs.version, result.cacheHit);
-}
 /**
  * Open the install log and set the `log-file` output right away, so a
  * failed install still points to it. Starts with the plan, the same lines
@@ -86929,7 +87286,46 @@ async function diagnose(log, planLines, marks) {
         systemLogs: await systemLogTails(marks)
     };
 }
+/** Run the install flow for `plan`. */
+async function install(plan, log) {
+    const { inputs, platform, scheme } = plan;
+    const cache = cacheFor(inputs);
+    if (platform.os === 'linux' && platform.noPackageRepo) {
+        warning(`${platform.noPackageRepo} Installing the ROCm tarball instead.`);
+        return {
+            result: await installLinuxTarball(inputs, undefined, cache, log),
+            os: 'linux'
+        };
+    }
+    if (platform.os === 'linux' && scheme === 'multiarch') {
+        const pm = packageManagerFor(platform.packageManager);
+        if (!pm)
+            throw new Error('No package manager for this distro.'); // makePlan checked
+        return {
+            result: await installMultiArch(inputs, platform.distro, pm, cache, log),
+            os: 'linux'
+        };
+    }
+    if (platform.os === 'linux' && scheme === 'legacy') {
+        return {
+            result: await installLegacy(inputs, platform.distro, cache, log),
+            os: 'linux'
+        };
+    }
+    if (platform.os === 'windows') {
+        if (scheme !== 'multiarch') {
+            throw new Error(`ROCm ${inputs.version} is not available on Windows through ` +
+                `this action. Windows supports ROCm 10.x only.`);
+        }
+        return {
+            result: await installWindows(inputs, undefined, cache, log),
+            os: 'windows'
+        };
+    }
+    throw new Error(`No install flow for ${platform.os} / ${scheme}.`);
+}
 async function run() {
+    const started = Date.now();
     let plan;
     let log;
     let planLines = 0;
@@ -86941,31 +87337,15 @@ async function run() {
         marks = markSystemLogs(plan.platform);
         info(`Plan: ROCm ${plan.inputs.version} on ${plan.platform.os} ` +
             `(${plan.scheme}, gfx: ${plan.inputs.gfx.join(',') || 'all'})`);
-        if (plan.platform.os === 'linux' && plan.platform.noPackageRepo) {
-            warning(`${plan.platform.noPackageRepo} Installing the ROCm tarball instead.`);
-            finish(await installLinuxTarball(plan.inputs, undefined, cacheFor(plan.inputs), log), 'linux', plan);
-            return;
-        }
-        if (plan.platform.os === 'linux' && plan.scheme === 'multiarch') {
-            const pm = packageManagerFor(plan.platform.packageManager);
-            if (!pm)
-                throw new Error('No package manager for this distro.'); // makePlan checked
-            finish(await installMultiArch(plan.inputs, plan.platform.distro, pm, cacheFor(plan.inputs), log), 'linux', plan);
-            return;
-        }
-        if (plan.platform.os === 'linux' && plan.scheme === 'legacy') {
-            finish(await installLegacy(plan.inputs, plan.platform.distro, cacheFor(plan.inputs), log), 'linux', plan);
-            return;
-        }
-        if (plan.platform.os === 'windows') {
-            if (plan.scheme !== 'multiarch') {
-                throw new Error(`ROCm ${plan.inputs.version} is not available on Windows through ` +
-                    `this action. Windows supports ROCm 10.x only.`);
-            }
-            finish(await installWindows(plan.inputs, undefined, cacheFor(plan.inputs), log), 'windows', plan);
-            return;
-        }
-        throw new Error(`No install flow for ${plan.platform.os} / ${plan.scheme}.`);
+        const { result, os: target } = await install(plan, log);
+        applyEnv(buildEnv(result.root, target), target, plan.inputs.version, isCacheHit(result.source));
+        await writeSummary({
+            version: plan.inputs.version,
+            plan: describePlan(plan),
+            result: { ...result, diskUsed: prefixSize(result.root) },
+            durationMs: Date.now() - started,
+            logFile: log.path
+        });
     }
     catch (error) {
         const diagnostics = log ? await diagnose(log, planLines, marks) : undefined;
@@ -86973,6 +87353,15 @@ async function run() {
         log?.section('Failed');
         log?.line(message);
         setFailed(message);
+        if (plan) {
+            await writeSummary({
+                version: plan.inputs.version,
+                plan: describePlan(plan),
+                durationMs: Date.now() - started,
+                logFile: log?.path,
+                error: message
+            });
+        }
     }
     finally {
         log?.close();
