@@ -86391,6 +86391,115 @@ function packageManagerFor(kind) {
     return kind ? MANAGERS[kind] : undefined;
 }
 
+/** Lines kept in memory for the failure message. */
+const TAIL_LINES = 200;
+/** Where the install log goes: RUNNER_TEMP, so the runner cleans it up. */
+function logPath(suffix) {
+    return path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), `setup-rocm-${suffix}`);
+}
+/**
+ * The full output of an install: commands, package manager and download
+ * output. Written to a file for the `log-file` output, with the last lines
+ * kept in memory so a failure message never re-reads a large file.
+ *
+ * The log must never fail the install: if the file cannot be written, it
+ * warns once and keeps only the in-memory tail.
+ */
+class InstallLog {
+    keep;
+    fd;
+    file;
+    lines = [];
+    /** The last line of the previous chunk, until its newline arrives. */
+    partial = '';
+    constructor(keep = TAIL_LINES) {
+        this.keep = keep;
+    }
+    /** The log file, or undefined when it could not be opened. */
+    get path() {
+        return this.file;
+    }
+    /** Create (or truncate) `file` and log to it from now on. */
+    open(file) {
+        try {
+            fs$1.mkdirSync(path$2.dirname(file), { recursive: true });
+            this.fd = fs$1.openSync(file, 'w');
+            this.file = file;
+        }
+        catch (error) {
+            this.fail(`open ${file}`, error);
+        }
+        return this;
+    }
+    /** Raw command output; may end in the middle of a line. */
+    chunk(data) {
+        const text = data.toString();
+        this.write(text);
+        const parts = (this.partial + text).split(/\r?\n/);
+        this.partial = parts.pop() ?? '';
+        for (const line of parts)
+            this.remember(line);
+    }
+    /** One complete line. */
+    line(text) {
+        this.chunk(`${this.flushPartial()}${text}\n`);
+    }
+    /** A header that separates the steps of the install. */
+    section(title) {
+        this.line(`==== ${title} (${new Date().toISOString()}) ====`);
+    }
+    /** The last `n` lines logged, oldest first. */
+    tail(n = this.keep) {
+        const all = this.partial ? [...this.lines, this.partial] : this.lines;
+        return all.slice(-n);
+    }
+    close() {
+        if (this.fd === undefined)
+            return;
+        try {
+            fs$1.closeSync(this.fd);
+        }
+        catch {
+            // Nothing left to write; the runner removes RUNNER_TEMP anyway.
+        }
+        this.fd = undefined;
+    }
+    /** Start a new line if the last chunk did not end with one. */
+    flushPartial() {
+        return this.partial ? '\n' : '';
+    }
+    remember(line) {
+        this.lines.push(line);
+        if (this.lines.length > this.keep)
+            this.lines.shift();
+    }
+    write(text) {
+        if (this.fd === undefined)
+            return;
+        try {
+            fs$1.writeSync(this.fd, text);
+        }
+        catch (error) {
+            this.fail(`write ${this.file}`, error);
+        }
+    }
+    fail(what, error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        warning(`Could not ${what} for the install log (${reason}); ` +
+            `continuing without a log file.`);
+        if (this.fd !== undefined) {
+            try {
+                fs$1.closeSync(this.fd);
+            }
+            catch {
+                // Already failing; the warning above says so.
+            }
+        }
+        this.fd = undefined;
+        this.file = undefined;
+    }
+}
+
 const FAMILIES = [
     {
         repo: 'ubuntu',
@@ -86537,10 +86646,26 @@ function makePlan(raw, detect) {
 function finish(result, os, plan) {
     applyEnv(buildEnv(result.root, os), os, plan.inputs.version, result.cacheHit);
 }
+/**
+ * Open the install log and set the `log-file` output right away, so a
+ * failed install still points to it. Starts with the plan, the same lines
+ * a failure message shows.
+ */
+function openLog(plan) {
+    const log = new InstallLog().open(logPath(plan.inputs.logFileSuffix));
+    if (log.path)
+        setOutput('log-file', log.path);
+    log.section('Plan');
+    for (const line of describePlan(plan))
+        log.line(line);
+    return log;
+}
 async function run() {
     let plan;
+    let log;
     try {
         plan = makePlan(readRawInputs(), () => detectPlatform(process.platform, os$1.arch(), () => fs$1.readFileSync('/etc/os-release', 'utf8')));
+        log = openLog(plan);
         info(`Plan: ROCm ${plan.inputs.version} on ${plan.platform.os} ` +
             `(${plan.scheme}, gfx: ${plan.inputs.gfx.join(',') || 'all'})`);
         if (plan.platform.os === 'linux' && plan.platform.noPackageRepo) {
@@ -86570,7 +86695,13 @@ async function run() {
         throw new Error(`No install flow for ${plan.platform.os} / ${plan.scheme}.`);
     }
     catch (error) {
-        setFailed(failureMessage(error, plan));
+        const message = failureMessage(error, plan);
+        log?.section('Failed');
+        log?.line(message);
+        setFailed(message);
+    }
+    finally {
+        log?.close();
     }
 }
 

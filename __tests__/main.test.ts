@@ -1,4 +1,7 @@
 import { jest } from '@jest/globals'
+import * as fs from 'node:fs'
+import * as os from 'node:os'
+import * as path from 'node:path'
 import type { InstallResult } from '../src/cache.js'
 import type { Platform } from '../src/platform.js'
 
@@ -30,7 +33,11 @@ const failureMessage = jest.fn(
   (error: unknown, plan?: unknown) =>
     `${(error as Error).message}${plan ? ' [with context]' : ''}`
 )
-jest.unstable_mockModule('../src/context.js', () => ({ failureMessage }))
+const describePlan = jest.fn(() => ['ROCm:     10.1.0 (multiarch flow)'])
+jest.unstable_mockModule('../src/context.js', () => ({
+  describePlan,
+  failureMessage
+}))
 const detectPlatform = jest.fn()
 jest.unstable_mockModule('../src/platform.js', () => ({ detectPlatform }))
 
@@ -77,8 +84,73 @@ describe('makePlan', () => {
 })
 
 describe('run', () => {
+  const savedTemp = process.env['RUNNER_TEMP']
+  let temp: string
+  const logFile = (): string => path.join(temp, 'setup-rocm-log.txt')
+
   beforeEach(() => {
+    temp = fs.mkdtempSync(path.join(os.tmpdir(), 'setup-rocm-main-'))
+    process.env['RUNNER_TEMP'] = temp
     detectPlatform.mockReturnValue(linux)
+  })
+  afterEach(() => {
+    fs.rmSync(temp, { recursive: true, force: true })
+    if (savedTemp === undefined) delete process.env['RUNNER_TEMP']
+    else process.env['RUNNER_TEMP'] = savedTemp
+  })
+
+  it('writes the plan to the log and sets log-file after an install', async () => {
+    core.getInput.mockImplementation(
+      (name) => (raw as Record<string, string>)[name] ?? ''
+    )
+    installMultiArch.mockResolvedValueOnce({
+      root: '/opt/rocm/core-10.1',
+      cacheHit: false
+    })
+    await run()
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(core.setOutput).toHaveBeenCalledWith('log-file', logFile())
+    expect(fs.readFileSync(logFile(), 'utf8')).toMatch(
+      /^==== Plan \([^)]+\) ====\nROCm: {5}10\.1\.0 \(multiarch flow\)\n$/
+    )
+  })
+
+  it('uses log-file-suffix for the log name', async () => {
+    core.getInput.mockImplementation((name) =>
+      name === 'log-file-suffix'
+        ? 'gfx1200.txt'
+        : ((raw as Record<string, string>)[name] ?? '')
+    )
+    installMultiArch.mockRejectedValueOnce(new Error('stop here'))
+    await run()
+    expect(core.setOutput).toHaveBeenCalledWith(
+      'log-file',
+      path.join(temp, 'setup-rocm-gfx1200.txt')
+    )
+  })
+
+  it('sets log-file and logs the failure when an install fails', async () => {
+    core.getInput.mockImplementation(
+      (name) => (raw as Record<string, string>)[name] ?? ''
+    )
+    installMultiArch.mockRejectedValueOnce(new Error('apt-get failed'))
+    await run()
+    expect(core.setOutput).toHaveBeenCalledWith('log-file', logFile())
+    expect(fs.readFileSync(logFile(), 'utf8')).toMatch(
+      /==== Failed \([^)]+\) ====\napt-get failed \[with context\]\n$/
+    )
+  })
+
+  it('opens no log for invalid input', async () => {
+    core.getInput.mockImplementation((name) =>
+      name === 'version' ? 'nonsense' : ''
+    )
+    await run()
+    expect(core.setOutput).not.toHaveBeenCalledWith(
+      'log-file',
+      expect.anything()
+    )
+    expect(fs.readdirSync(temp)).toEqual([])
   })
 
   it.each([

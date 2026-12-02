@@ -3,13 +3,14 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import type { InstallResult } from './cache.js'
 import { parseInputs, type Inputs } from './inputs.js'
-import { failureMessage } from './context.js'
+import { describePlan, failureMessage } from './context.js'
 import { applyEnv, buildEnv } from './env.js'
 import { installLegacy } from './linux/legacy.js'
 import { installMultiArch } from './linux/index.js'
 import { packageManagerFor } from './linux/managers.js'
 import { installLinuxTarball } from './linux/tarball.js'
 import { installWindows } from './windows.js'
+import { InstallLog, logPath } from './log.js'
 import { detectPlatform, type Os, type Platform } from './platform.js'
 import { parseVersion, selectScheme, type Scheme } from './versions.js'
 
@@ -83,14 +84,29 @@ function finish(result: InstallResult, os: Os, plan: Plan): void {
   applyEnv(buildEnv(result.root, os), os, plan.inputs.version, result.cacheHit)
 }
 
+/**
+ * Open the install log and set the `log-file` output right away, so a
+ * failed install still points to it. Starts with the plan, the same lines
+ * a failure message shows.
+ */
+export function openLog(plan: Plan): InstallLog {
+  const log = new InstallLog().open(logPath(plan.inputs.logFileSuffix))
+  if (log.path) core.setOutput('log-file', log.path)
+  log.section('Plan')
+  for (const line of describePlan(plan)) log.line(line)
+  return log
+}
+
 export async function run(): Promise<void> {
   let plan: Plan | undefined
+  let log: InstallLog | undefined
   try {
     plan = makePlan(readRawInputs(), () =>
       detectPlatform(process.platform, os.arch(), () =>
         fs.readFileSync('/etc/os-release', 'utf8')
       )
     )
+    log = openLog(plan)
     core.info(
       `Plan: ROCm ${plan.inputs.version} on ${plan.platform.os} ` +
         `(${plan.scheme}, gfx: ${plan.inputs.gfx.join(',') || 'all'})`
@@ -132,6 +148,11 @@ export async function run(): Promise<void> {
     }
     throw new Error(`No install flow for ${plan.platform.os} / ${plan.scheme}.`)
   } catch (error) {
-    core.setFailed(failureMessage(error, plan))
+    const message = failureMessage(error, plan)
+    log?.section('Failed')
+    log?.line(message)
+    core.setFailed(message)
+  } finally {
+    log?.close()
   }
 }
