@@ -1,8 +1,8 @@
 import * as os from 'os';
-import os__default from 'os';
+import os__default, { EOL as EOL$1 } from 'os';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
-import { promises, writeFileSync, existsSync } from 'fs';
+import { promises, constants as constants$6, writeFileSync, existsSync } from 'fs';
 import * as path$1 from 'path';
 import * as http from 'http';
 import http__default from 'http';
@@ -40,7 +40,7 @@ import { setTimeout as setTimeout$1 } from 'timers';
 import * as fs$1 from 'node:fs';
 import fs__default from 'node:fs';
 import * as os$1 from 'node:os';
-import os__default$1, { EOL as EOL$1 } from 'node:os';
+import os__default$1, { EOL as EOL$2 } from 'node:os';
 import * as stream from 'stream';
 import { Readable } from 'stream';
 import { URL as URL$1 } from 'url';
@@ -28674,7 +28674,7 @@ function requireUndici () {
 var undiciExports = requireUndici();
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-var __awaiter$h = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
+var __awaiter$i = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
         function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
@@ -28750,8 +28750,8 @@ class HttpClientResponse {
         this.message = message;
     }
     readBody() {
-        return __awaiter$h(this, void 0, void 0, function* () {
-            return new Promise((resolve) => __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
+            return new Promise((resolve) => __awaiter$i(this, void 0, void 0, function* () {
                 let output = Buffer.alloc(0);
                 this.message.on('data', (chunk) => {
                     output = Buffer.concat([output, chunk]);
@@ -28763,8 +28763,8 @@ class HttpClientResponse {
         });
     }
     readBodyBuffer() {
-        return __awaiter$h(this, void 0, void 0, function* () {
-            return new Promise((resolve) => __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
+            return new Promise((resolve) => __awaiter$i(this, void 0, void 0, function* () {
                 const chunks = [];
                 this.message.on('data', (chunk) => {
                     chunks.push(chunk);
@@ -28815,42 +28815,42 @@ class HttpClient {
         }
     }
     options(requestUrl, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('OPTIONS', requestUrl, null, additionalHeaders || {});
         });
     }
     get(requestUrl, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('GET', requestUrl, null, additionalHeaders || {});
         });
     }
     del(requestUrl, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('DELETE', requestUrl, null, additionalHeaders || {});
         });
     }
     post(requestUrl, data, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('POST', requestUrl, data, additionalHeaders || {});
         });
     }
     patch(requestUrl, data, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('PATCH', requestUrl, data, additionalHeaders || {});
         });
     }
     put(requestUrl, data, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('PUT', requestUrl, data, additionalHeaders || {});
         });
     }
     head(requestUrl, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request('HEAD', requestUrl, null, additionalHeaders || {});
         });
     }
     sendStream(verb, requestUrl, stream, additionalHeaders) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return this.request(verb, requestUrl, stream, additionalHeaders);
         });
     }
@@ -28859,14 +28859,14 @@ class HttpClient {
      * Be aware that not found returns a null.  Other errors (4xx, 5xx) reject the promise
      */
     getJson(requestUrl_1) {
-        return __awaiter$h(this, arguments, void 0, function* (requestUrl, additionalHeaders = {}) {
+        return __awaiter$i(this, arguments, void 0, function* (requestUrl, additionalHeaders = {}) {
             additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
             const res = yield this.get(requestUrl, additionalHeaders);
             return this._processResponse(res, this.requestOptions);
         });
     }
     postJson(requestUrl_1, obj_1) {
-        return __awaiter$h(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
+        return __awaiter$i(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
             const data = JSON.stringify(obj, null, 2);
             additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
             additionalHeaders[Headers.ContentType] =
@@ -28876,7 +28876,7 @@ class HttpClient {
         });
     }
     putJson(requestUrl_1, obj_1) {
-        return __awaiter$h(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
+        return __awaiter$i(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
             const data = JSON.stringify(obj, null, 2);
             additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
             additionalHeaders[Headers.ContentType] =
@@ -28886,7 +28886,7 @@ class HttpClient {
         });
     }
     patchJson(requestUrl_1, obj_1) {
-        return __awaiter$h(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
+        return __awaiter$i(this, arguments, void 0, function* (requestUrl, obj, additionalHeaders = {}) {
             const data = JSON.stringify(obj, null, 2);
             additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
             additionalHeaders[Headers.ContentType] =
@@ -28901,7 +28901,7 @@ class HttpClient {
      * Prefer get, del, post and patch
      */
     request(verb, requestUrl, data, headers) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             if (this._disposed) {
                 throw new Error('Client has already been disposed.');
             }
@@ -28997,7 +28997,7 @@ class HttpClient {
      * @param data
      */
     requestRaw(info, data) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             return new Promise((resolve, reject) => {
                 function callbackForResult(err, res) {
                     if (err) {
@@ -29278,15 +29278,15 @@ class HttpClient {
         return baseUserAgent;
     }
     _performExponentialBackoff(retryNumber) {
-        return __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
             retryNumber = Math.min(ExponentialBackoffCeiling, retryNumber);
             const ms = ExponentialBackoffTimeSlice * Math.pow(2, retryNumber);
             return new Promise(resolve => setTimeout(() => resolve(), ms));
         });
     }
     _processResponse(res, options) {
-        return __awaiter$h(this, void 0, void 0, function* () {
-            return new Promise((resolve, reject) => __awaiter$h(this, void 0, void 0, function* () {
+        return __awaiter$i(this, void 0, void 0, function* () {
+            return new Promise((resolve, reject) => __awaiter$i(this, void 0, void 0, function* () {
                 const statusCode = res.message.statusCode || 0;
                 const response = {
                     statusCode,
@@ -29352,7 +29352,7 @@ class HttpClient {
 }
 const lowercaseKeys = (obj) => Object.keys(obj).reduce((c, k) => ((c[k.toLowerCase()] = obj[k]), c), {});
 
-var __awaiter$g = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
+var __awaiter$h = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
         function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
@@ -29378,7 +29378,7 @@ class BearerCredentialHandler {
         return false;
     }
     handleAuthentication() {
-        return __awaiter$g(this, void 0, void 0, function* () {
+        return __awaiter$h(this, void 0, void 0, function* () {
             throw new Error('not implemented');
         });
     }
@@ -29394,7 +29394,7 @@ class BearerCredentialHandler {
     });
 };
 
-(undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
+var __awaiter$g = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
         function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
@@ -29404,6 +29404,268 @@ class BearerCredentialHandler {
     });
 };
 const { access: access$1, appendFile, writeFile } = promises;
+const SUMMARY_ENV_VAR = 'GITHUB_STEP_SUMMARY';
+class Summary {
+    constructor() {
+        this._buffer = '';
+    }
+    /**
+     * Finds the summary file path from the environment, rejects if env var is not found or file does not exist
+     * Also checks r/w permissions.
+     *
+     * @returns step summary file path
+     */
+    filePath() {
+        return __awaiter$g(this, void 0, void 0, function* () {
+            if (this._filePath) {
+                return this._filePath;
+            }
+            const pathFromEnv = process.env[SUMMARY_ENV_VAR];
+            if (!pathFromEnv) {
+                throw new Error(`Unable to find environment variable for $${SUMMARY_ENV_VAR}. Check if your runtime environment supports job summaries.`);
+            }
+            try {
+                yield access$1(pathFromEnv, constants$6.R_OK | constants$6.W_OK);
+            }
+            catch (_a) {
+                throw new Error(`Unable to access summary file: '${pathFromEnv}'. Check if the file has correct read/write permissions.`);
+            }
+            this._filePath = pathFromEnv;
+            return this._filePath;
+        });
+    }
+    /**
+     * Wraps content in an HTML tag, adding any HTML attributes
+     *
+     * @param {string} tag HTML tag to wrap
+     * @param {string | null} content content within the tag
+     * @param {[attribute: string]: string} attrs key-value list of HTML attributes to add
+     *
+     * @returns {string} content wrapped in HTML element
+     */
+    wrap(tag, content, attrs = {}) {
+        const htmlAttrs = Object.entries(attrs)
+            .map(([key, value]) => ` ${key}="${value}"`)
+            .join('');
+        if (!content) {
+            return `<${tag}${htmlAttrs}>`;
+        }
+        return `<${tag}${htmlAttrs}>${content}</${tag}>`;
+    }
+    /**
+     * Writes text in the buffer to the summary buffer file and empties buffer. Will append by default.
+     *
+     * @param {SummaryWriteOptions} [options] (optional) options for write operation
+     *
+     * @returns {Promise<Summary>} summary instance
+     */
+    write(options) {
+        return __awaiter$g(this, void 0, void 0, function* () {
+            const overwrite = !!(options === null || options === void 0 ? void 0 : options.overwrite);
+            const filePath = yield this.filePath();
+            const writeFunc = overwrite ? writeFile : appendFile;
+            yield writeFunc(filePath, this._buffer, { encoding: 'utf8' });
+            return this.emptyBuffer();
+        });
+    }
+    /**
+     * Clears the summary buffer and wipes the summary file
+     *
+     * @returns {Summary} summary instance
+     */
+    clear() {
+        return __awaiter$g(this, void 0, void 0, function* () {
+            return this.emptyBuffer().write({ overwrite: true });
+        });
+    }
+    /**
+     * Returns the current summary buffer as a string
+     *
+     * @returns {string} string of summary buffer
+     */
+    stringify() {
+        return this._buffer;
+    }
+    /**
+     * If the summary buffer is empty
+     *
+     * @returns {boolen} true if the buffer is empty
+     */
+    isEmptyBuffer() {
+        return this._buffer.length === 0;
+    }
+    /**
+     * Resets the summary buffer without writing to summary file
+     *
+     * @returns {Summary} summary instance
+     */
+    emptyBuffer() {
+        this._buffer = '';
+        return this;
+    }
+    /**
+     * Adds raw text to the summary buffer
+     *
+     * @param {string} text content to add
+     * @param {boolean} [addEOL=false] (optional) append an EOL to the raw text (default: false)
+     *
+     * @returns {Summary} summary instance
+     */
+    addRaw(text, addEOL = false) {
+        this._buffer += text;
+        return addEOL ? this.addEOL() : this;
+    }
+    /**
+     * Adds the operating system-specific end-of-line marker to the buffer
+     *
+     * @returns {Summary} summary instance
+     */
+    addEOL() {
+        return this.addRaw(EOL$1);
+    }
+    /**
+     * Adds an HTML codeblock to the summary buffer
+     *
+     * @param {string} code content to render within fenced code block
+     * @param {string} lang (optional) language to syntax highlight code
+     *
+     * @returns {Summary} summary instance
+     */
+    addCodeBlock(code, lang) {
+        const attrs = Object.assign({}, (lang && { lang }));
+        const element = this.wrap('pre', this.wrap('code', code), attrs);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML list to the summary buffer
+     *
+     * @param {string[]} items list of items to render
+     * @param {boolean} [ordered=false] (optional) if the rendered list should be ordered or not (default: false)
+     *
+     * @returns {Summary} summary instance
+     */
+    addList(items, ordered = false) {
+        const tag = ordered ? 'ol' : 'ul';
+        const listItems = items.map(item => this.wrap('li', item)).join('');
+        const element = this.wrap(tag, listItems);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML table to the summary buffer
+     *
+     * @param {SummaryTableCell[]} rows table rows
+     *
+     * @returns {Summary} summary instance
+     */
+    addTable(rows) {
+        const tableBody = rows
+            .map(row => {
+            const cells = row
+                .map(cell => {
+                if (typeof cell === 'string') {
+                    return this.wrap('td', cell);
+                }
+                const { header, data, colspan, rowspan } = cell;
+                const tag = header ? 'th' : 'td';
+                const attrs = Object.assign(Object.assign({}, (colspan && { colspan })), (rowspan && { rowspan }));
+                return this.wrap(tag, data, attrs);
+            })
+                .join('');
+            return this.wrap('tr', cells);
+        })
+            .join('');
+        const element = this.wrap('table', tableBody);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds a collapsable HTML details element to the summary buffer
+     *
+     * @param {string} label text for the closed state
+     * @param {string} content collapsable content
+     *
+     * @returns {Summary} summary instance
+     */
+    addDetails(label, content) {
+        const element = this.wrap('details', this.wrap('summary', label) + content);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML image tag to the summary buffer
+     *
+     * @param {string} src path to the image you to embed
+     * @param {string} alt text description of the image
+     * @param {SummaryImageOptions} options (optional) addition image attributes
+     *
+     * @returns {Summary} summary instance
+     */
+    addImage(src, alt, options) {
+        const { width, height } = options || {};
+        const attrs = Object.assign(Object.assign({}, (width && { width })), (height && { height }));
+        const element = this.wrap('img', null, Object.assign({ src, alt }, attrs));
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML section heading element
+     *
+     * @param {string} text heading text
+     * @param {number | string} [level=1] (optional) the heading level, default: 1
+     *
+     * @returns {Summary} summary instance
+     */
+    addHeading(text, level) {
+        const tag = `h${level}`;
+        const allowedTag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(tag)
+            ? tag
+            : 'h1';
+        const element = this.wrap(allowedTag, text);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML thematic break (<hr>) to the summary buffer
+     *
+     * @returns {Summary} summary instance
+     */
+    addSeparator() {
+        const element = this.wrap('hr', null);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML line break (<br>) to the summary buffer
+     *
+     * @returns {Summary} summary instance
+     */
+    addBreak() {
+        const element = this.wrap('br', null);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML blockquote to the summary buffer
+     *
+     * @param {string} text quote text
+     * @param {string} cite (optional) citation url
+     *
+     * @returns {Summary} summary instance
+     */
+    addQuote(text, cite) {
+        const attrs = Object.assign({}, (cite && { cite }));
+        const element = this.wrap('blockquote', text, attrs);
+        return this.addRaw(element).addEOL();
+    }
+    /**
+     * Adds an HTML anchor tag to the summary buffer
+     *
+     * @param {string} text link text/content
+     * @param {string} href hyperlink
+     *
+     * @returns {Summary} summary instance
+     */
+    addLink(text, href) {
+        const element = this.wrap('a', text, { href });
+        return this.addRaw(element).addEOL();
+    }
+}
+const _summary = new Summary();
+const summary = _summary;
 
 var __awaiter$f = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
@@ -30496,7 +30758,7 @@ function isDebug() {
  * Writes debug message to user log
  * @param message debug message
  */
-function debug$3(message) {
+function debug$4(message) {
     issueCommand('debug', {}, message);
 }
 /**
@@ -30529,7 +30791,7 @@ function info(message) {
  *
  * @param name The name of the output group
  */
-function startGroup(name) {
+function startGroup$1(name) {
     issue('group', name);
 }
 /**
@@ -30537,125 +30799,6 @@ function startGroup(name) {
  */
 function endGroup() {
     issue('endgroup');
-}
-
-// Versions the action accepts
-const MULTIARCH_VERSIONS = [
-    '10.0.0',
-    '10.1.0',
-    '10.2.0'
-];
-const LEGACY_VERSIONS = ['6.2.2', '7.0.1', '7.2.4'];
-const SUPPORTED_VERSIONS = [
-    ...LEGACY_VERSIONS,
-    ...MULTIARCH_VERSIONS
-];
-const VERSION_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-function parseVersion(input) {
-    const match = VERSION_PATTERN.exec(input.trim());
-    if (!match) {
-        throw new Error(`Invalid ROCm version "${input}". Expected MAJOR.MINOR.PATCH, e.g. 10.1.0.`);
-    }
-    return {
-        major: Number(match[1]),
-        minor: Number(match[2]),
-        patch: Number(match[3])
-    };
-}
-/** Legacy: <= 7.2.x. Multi-arch: >= 10. */
-function selectScheme(version) {
-    if (version.major >= 10)
-        return 'multiarch';
-    if (version.major < 7 || (version.major === 7 && version.minor <= 2)) {
-        return 'legacy';
-    }
-    throw new Error(`ROCm ${version.major}.${version.minor}.${version.patch} uses a packaging ` +
-        `scheme this action does not support. Use 10.x or 7.2.x and older.`);
-}
-function assertSupported(input) {
-    const version = parseVersion(input);
-    selectScheme(version);
-    const normalized = `${version.major}.${version.minor}.${version.patch}`;
-    if (!SUPPORTED_VERSIONS.includes(normalized)) {
-        throw new Error(`ROCm ${normalized} is not in the supported list: ` +
-            `${SUPPORTED_VERSIONS.join(', ')}.`);
-    }
-    return version;
-}
-function formatVersion(version) {
-    return `${version.major}.${version.minor}.${version.patch}`;
-}
-
-const COMPONENTS = [
-    'runtime',
-    'dev',
-    'sdk',
-    'developer-tools',
-    'opencl'
-];
-const GFX_PATTERN = /^gfx[0-9a-f]{3,4}$/;
-const SUFFIX_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
-function parseGfx(input) {
-    const items = input
-        .split(',')
-        .map((s) => s.trim().toLowerCase())
-        .filter((s) => s.length > 0);
-    if (items.length === 0) {
-        throw new Error('Input "gfx" is empty. Use e.g. gfx1200 or "all".');
-    }
-    if (items.includes('all')) {
-        if (items.length > 1) {
-            throw new Error('Input "gfx": "all" cannot be combined with other targets.');
-        }
-        return [];
-    }
-    for (const item of items) {
-        if (!GFX_PATTERN.test(item)) {
-            throw new Error(`Invalid gfx target "${item}". Expected e.g. gfx1200.`);
-        }
-    }
-    return [...new Set(items)].sort();
-}
-function parseComponents(input) {
-    const items = input
-        .split(',')
-        .map((s) => s.trim().toLowerCase())
-        .filter((s) => s.length > 0);
-    if (items.length === 0) {
-        throw new Error('Input "components" is empty.');
-    }
-    for (const item of items) {
-        if (!COMPONENTS.includes(item)) {
-            throw new Error(`Invalid component "${item}". Allowed: ${COMPONENTS.join(', ')}.`);
-        }
-    }
-    return [...new Set(items)];
-}
-function parseBoolean(name, input) {
-    const value = input.trim().toLowerCase();
-    if (value === 'true')
-        return true;
-    if (value === 'false')
-        return false;
-    throw new Error(`Input "${name}" must be "true" or "false", got "${input}".`);
-}
-function parseInputs(raw) {
-    if (!raw.version.trim()) {
-        throw new Error(`Input "version" is required: pin the ROCm version to install, e.g. ` +
-            `${MULTIARCH_VERSIONS.at(-1)}. Supported: ${SUPPORTED_VERSIONS.join(', ')}.`);
-    }
-    const version = formatVersion(assertSupported(raw.version));
-    const suffix = raw.logFileSuffix.trim() || 'log.txt';
-    if (!SUFFIX_PATTERN.test(suffix)) {
-        throw new Error(`Invalid log-file-suffix "${suffix}".`);
-    }
-    return {
-        version,
-        gfx: parseGfx(raw.gfx || 'all'),
-        components: parseComponents(raw.components || 'dev'),
-        useCache: parseBoolean('use-cache', raw.useCache || 'false'),
-        logFileSuffix: suffix
-    };
 }
 
 /**
@@ -30672,23 +30815,23 @@ function getOptions(copy) {
     if (copy) {
         if (typeof copy.followSymbolicLinks === 'boolean') {
             result.followSymbolicLinks = copy.followSymbolicLinks;
-            debug$3(`followSymbolicLinks '${result.followSymbolicLinks}'`);
+            debug$4(`followSymbolicLinks '${result.followSymbolicLinks}'`);
         }
         if (typeof copy.implicitDescendants === 'boolean') {
             result.implicitDescendants = copy.implicitDescendants;
-            debug$3(`implicitDescendants '${result.implicitDescendants}'`);
+            debug$4(`implicitDescendants '${result.implicitDescendants}'`);
         }
         if (typeof copy.matchDirectories === 'boolean') {
             result.matchDirectories = copy.matchDirectories;
-            debug$3(`matchDirectories '${result.matchDirectories}'`);
+            debug$4(`matchDirectories '${result.matchDirectories}'`);
         }
         if (typeof copy.omitBrokenSymbolicLinks === 'boolean') {
             result.omitBrokenSymbolicLinks = copy.omitBrokenSymbolicLinks;
-            debug$3(`omitBrokenSymbolicLinks '${result.omitBrokenSymbolicLinks}'`);
+            debug$4(`omitBrokenSymbolicLinks '${result.omitBrokenSymbolicLinks}'`);
         }
         if (typeof copy.excludeHiddenFiles === 'boolean') {
             result.excludeHiddenFiles = copy.excludeHiddenFiles;
-            debug$3(`excludeHiddenFiles '${result.excludeHiddenFiles}'`);
+            debug$4(`excludeHiddenFiles '${result.excludeHiddenFiles}'`);
         }
     }
     return result;
@@ -34039,7 +34182,7 @@ class DefaultGlobber {
             // Push the search paths
             const stack = [];
             for (const searchPath of getSearchPaths(patterns)) {
-                debug$3(`Search path '${searchPath}'`);
+                debug$4(`Search path '${searchPath}'`);
                 // Exists?
                 try {
                     // Intentionally using lstat. Detection for broken symlink
@@ -34138,7 +34281,7 @@ class DefaultGlobber {
                 catch (err) {
                     if (err.code === 'ENOENT') {
                         if (options.omitBrokenSymbolicLinks) {
-                            debug$3(`Broken symlink '${item.path}'`);
+                            debug$4(`Broken symlink '${item.path}'`);
                             return undefined;
                         }
                         throw new Error(`No information found for the path '${item.path}'. This may indicate a broken symbolic link.`);
@@ -34160,7 +34303,7 @@ class DefaultGlobber {
                 }
                 // Test for a cycle
                 if (traversalChain.some((x) => x === realPath)) {
-                    debug$3(`Symlink cycle detected for path '${item.path}' and realpath '${realPath}'`);
+                    debug$4(`Symlink cycle detected for path '${item.path}' and realpath '${realPath}'`);
                     return undefined;
                 }
                 // Update the traversal chain
@@ -37599,7 +37742,7 @@ function resolvePaths(patterns) {
                 const relativeFile = path$1
                     .relative(workspace, file)
                     .replace(new RegExp(`\\${path$1.sep}`, 'g'), '/');
-                debug$3(`Matched: ${relativeFile}`);
+                debug$4(`Matched: ${relativeFile}`);
                 // Paths are made relative so the tar entries are all relative to the root of the workspace.
                 if (relativeFile === '') {
                     // path.relative returns empty string if workspace and file are equal
@@ -37629,7 +37772,7 @@ function getVersion(app_1) {
     return __awaiter$9(this, arguments, void 0, function* (app, additionalArgs = []) {
         let versionOutput = '';
         additionalArgs.push('--version');
-        debug$3(`Checking ${app} ${additionalArgs.join(' ')}`);
+        debug$4(`Checking ${app} ${additionalArgs.join(' ')}`);
         try {
             yield exec(`${app}`, additionalArgs, {
                 ignoreReturnCode: true,
@@ -37641,10 +37784,10 @@ function getVersion(app_1) {
             });
         }
         catch (err) {
-            debug$3(err.message);
+            debug$4(err.message);
         }
         versionOutput = versionOutput.trim();
-        debug$3(versionOutput);
+        debug$4(versionOutput);
         return versionOutput;
     });
 }
@@ -37653,7 +37796,7 @@ function getCompressionMethod() {
     return __awaiter$9(this, void 0, void 0, function* () {
         const versionOutput = yield getVersion('zstd', ['--quiet']);
         const version = semverExports.clean(versionOutput);
-        debug$3(`zstd version: ${version}`);
+        debug$4(`zstd version: ${version}`);
         if (versionOutput === '') {
             return CompressionMethod.Gzip;
         }
@@ -37747,7 +37890,7 @@ let AbortError$1 = class AbortError extends Error {
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 function log(message, ...args) {
-    process$1.stderr.write(`${require$$0$5.format(message, ...args)}${EOL$1}`);
+    process$1.stderr.write(`${require$$0$5.format(message, ...args)}${EOL$2}`);
 }
 
 // Copyright (c) Microsoft Corporation.
@@ -41674,7 +41817,7 @@ class Agent extends http.Agent {
     }
 }
 
-const debug$2 = createDebug('https-proxy-agent:parse-proxy-response');
+const debug$3 = createDebug('https-proxy-agent:parse-proxy-response');
 function parseProxyResponse(socket) {
     return new Promise((resolve, reject) => {
         // we need to buffer any HTTP traffic that happens with the proxy before we get
@@ -41697,12 +41840,12 @@ function parseProxyResponse(socket) {
         }
         function onend() {
             cleanup();
-            debug$2('onend');
+            debug$3('onend');
             reject(new Error('Proxy connection ended before receiving CONNECT response'));
         }
         function onerror(err) {
             cleanup();
-            debug$2('onerror %o', err);
+            debug$3('onerror %o', err);
             reject(err);
         }
         function ondata(b) {
@@ -41712,7 +41855,7 @@ function parseProxyResponse(socket) {
             const endOfHeaders = buffered.indexOf('\r\n\r\n');
             if (endOfHeaders === -1) {
                 // keep buffering
-                debug$2('have not received end of HTTP headers yet...');
+                debug$3('have not received end of HTTP headers yet...');
                 read();
                 return;
             }
@@ -41750,7 +41893,7 @@ function parseProxyResponse(socket) {
                     headers[key] = value;
                 }
             }
-            debug$2('got proxy server response: %o %o', firstLine, headers);
+            debug$3('got proxy server response: %o %o', firstLine, headers);
             cleanup();
             resolve({
                 connect: {
@@ -41802,7 +41945,7 @@ function createNegotiateAuth() {
     };
 }
 
-const debug$1 = createDebug('https-proxy-agent');
+const debug$2 = createDebug('https-proxy-agent');
 const setServernameFromNonIpHost = (options) => {
     if (options.servername === undefined &&
         options.host &&
@@ -41832,7 +41975,7 @@ class HttpsProxyAgent extends Agent {
         this.options = { path: undefined };
         this.proxy = typeof proxy === 'string' ? new URL$1(proxy) : proxy;
         this.proxyHeaders = opts?.headers ?? {};
-        debug$1('Creating new HttpsProxyAgent instance: %o', this.proxy.href);
+        debug$2('Creating new HttpsProxyAgent instance: %o', this.proxy.href);
         if (opts?.negotiate) {
             this.onProxyAuth = createNegotiateAuth();
         }
@@ -41868,11 +42011,11 @@ class HttpsProxyAgent extends Agent {
         // Create a socket connection to the proxy server.
         let socket;
         if (proxy.protocol === 'https:') {
-            debug$1('Creating `tls.Socket`: %o', this.connectOpts);
+            debug$2('Creating `tls.Socket`: %o', this.connectOpts);
             socket = tls.connect(setServernameFromNonIpHost(this.connectOpts));
         }
         else {
-            debug$1('Creating `net.Socket`: %o', this.connectOpts);
+            debug$2('Creating `net.Socket`: %o', this.connectOpts);
             socket = net.connect(this.connectOpts);
         }
         const headers = typeof this.proxyHeaders === 'function'
@@ -41905,7 +42048,7 @@ class HttpsProxyAgent extends Agent {
             if (opts.secureEndpoint) {
                 // The proxy is connecting to a TLS server, so upgrade
                 // this socket connection to a TLS connection.
-                debug$1('Upgrading socket connection to TLS');
+                debug$2('Upgrading socket connection to TLS');
                 return tls.connect({
                     ...omit$1(setServernameFromNonIpHost(opts), 'host', 'path', 'port'),
                     socket,
@@ -41915,7 +42058,7 @@ class HttpsProxyAgent extends Agent {
         }
         // Handle 407 Proxy Authentication Required
         if (connect.statusCode === 407 && this.onProxyAuth) {
-            debug$1('Got 407 response, invoking onProxyAuth callback');
+            debug$2('Got 407 response, invoking onProxyAuth callback');
             socket.destroy();
             const proxyAuthenticate = connect.headers['proxy-authenticate'] || '';
             const scheme = Array.isArray(proxyAuthenticate)
@@ -41943,7 +42086,7 @@ class HttpsProxyAgent extends Agent {
         fakeSocket.readable = true;
         // Need to wait for the "socket" event to re-play the "data" events.
         req.once('socket', (s) => {
-            debug$1('Replaying proxy buffer for failed request');
+            debug$2('Replaying proxy buffer for failed request');
             assert$1(s.listenerCount('data') > 0);
             // Replay the "buffered" Buffer onto the fake `socket`, since at
             // this point the HTTP module machinery has been hooked up for
@@ -41993,7 +42136,7 @@ class HttpsProxyAgent extends Agent {
         if (connect.statusCode === 200) {
             req.once('socket', resume);
             if (opts.secureEndpoint) {
-                debug$1('Upgrading socket connection to TLS');
+                debug$2('Upgrading socket connection to TLS');
                 return tls.connect({
                     ...omit$1(setServernameFromNonIpHost(opts), 'host', 'path', 'port'),
                     socket,
@@ -42028,7 +42171,7 @@ function omit$1(obj, ...keys) {
     return ret;
 }
 
-const debug = createDebug('http-proxy-agent');
+const debug$1 = createDebug('http-proxy-agent');
 /**
  * The `HttpProxyAgent` implements an HTTP Agent subclass that connects
  * to the specified "HTTP proxy server" in order to proxy HTTP requests.
@@ -42038,7 +42181,7 @@ class HttpProxyAgent extends Agent {
         super(opts);
         this.proxy = typeof proxy === 'string' ? new URL$1(proxy) : proxy;
         this.proxyHeaders = opts?.headers ?? {};
-        debug('Creating new HttpProxyAgent instance: %o', this.proxy.href);
+        debug$1('Creating new HttpProxyAgent instance: %o', this.proxy.href);
         if (opts?.negotiate) {
             this.onProxyAuth = createNegotiateAuth();
         }
@@ -42108,24 +42251,24 @@ class HttpProxyAgent extends Agent {
         // to re-generate the string since we just changed the `req.path`.
         let first;
         let endOfHeaders;
-        debug('Regenerating stored HTTP header string for request');
+        debug$1('Regenerating stored HTTP header string for request');
         req._implicitHeader();
         if (req.outputData && req.outputData.length > 0) {
-            debug('Patching connection write() output buffer with updated header');
+            debug$1('Patching connection write() output buffer with updated header');
             first = req.outputData[0].data;
             endOfHeaders = first.indexOf('\r\n\r\n') + 4;
             req.outputData[0].data =
                 req._header + first.substring(endOfHeaders);
-            debug('Output buffer: %o', req.outputData[0].data);
+            debug$1('Output buffer: %o', req.outputData[0].data);
         }
         // Create a socket connection to the proxy server.
         let socket;
         if (this.proxy.protocol === 'https:') {
-            debug('Creating `tls.Socket`: %o', this.connectOpts);
+            debug$1('Creating `tls.Socket`: %o', this.connectOpts);
             socket = tls.connect(this.connectOpts);
         }
         else {
-            debug('Creating `net.Socket`: %o', this.connectOpts);
+            debug$1('Creating `net.Socket`: %o', this.connectOpts);
             socket = net.connect(this.connectOpts);
         }
         // Wait for the socket's `connect` event, so that this `callback()`
@@ -79542,7 +79685,7 @@ function uploadCacheArchiveSDK(signedUploadURL, archivePath, options) {
         };
         try {
             uploadProgress.startDisplayTimer();
-            debug$3(`BlobClient: ${blobClient.name}:${blobClient.accountName}:${blobClient.containerName}`);
+            debug$4(`BlobClient: ${blobClient.name}:${blobClient.accountName}:${blobClient.containerName}`);
             const response = yield blockBlobClient.uploadFile(archivePath, uploadOptions);
             // TODO: better management of non-retryable errors
             if (response._response.status >= 400) {
@@ -79625,9 +79768,9 @@ function retry(name_1, method_1, getStatusCode_1) {
                 isRetryable = isRetryableStatusCode(statusCode);
                 errorMessage = `Cache service responded with ${statusCode}`;
             }
-            debug$3(`${name} - Attempt ${attempt} of ${maxAttempts} failed with error: ${errorMessage}`);
+            debug$4(`${name} - Attempt ${attempt} of ${maxAttempts} failed with error: ${errorMessage}`);
             if (!isRetryable) {
-                debug$3(`${name} - Error is not retryable`);
+                debug$4(`${name} - Error is not retryable`);
                 break;
             }
             yield sleep(delay);
@@ -79707,7 +79850,7 @@ class DownloadProgress {
         this.segmentIndex = this.segmentIndex + 1;
         this.segmentSize = segmentSize;
         this.receivedBytes = 0;
-        debug$3(`Downloading segment at offset ${this.segmentOffset} with length ${this.segmentSize}...`);
+        debug$4(`Downloading segment at offset ${this.segmentOffset} with length ${this.segmentSize}...`);
     }
     /**
      * Sets the number of bytes received for the current segment.
@@ -79797,7 +79940,7 @@ function downloadCacheHttpClient(archiveLocation, archivePath) {
         // Abort download if no traffic received over the socket.
         downloadResponse.message.socket.setTimeout(SocketTimeout, () => {
             downloadResponse.message.destroy();
-            debug$3(`Aborting download, socket timed out after ${SocketTimeout} ms`);
+            debug$4(`Aborting download, socket timed out after ${SocketTimeout} ms`);
         });
         yield pipeResponseToStream(downloadResponse, writeStream);
         // Validate download size.
@@ -79810,7 +79953,7 @@ function downloadCacheHttpClient(archiveLocation, archivePath) {
             }
         }
         else {
-            debug$3('Unable to validate download, no Content-Length header');
+            debug$4('Unable to validate download, no Content-Length header');
         }
     });
 }
@@ -79945,7 +80088,7 @@ function downloadCacheStorageSDK(archiveLocation, archivePath, options) {
         if (contentLength < 0) {
             // We should never hit this condition, but just in case fall back to downloading the
             // file as one large stream
-            debug$3('Unable to determine content length, downloading file with http-client...');
+            debug$4('Unable to determine content length, downloading file with http-client...');
             yield downloadCacheHttpClient(archiveLocation, archivePath);
         }
         else {
@@ -80033,9 +80176,9 @@ function getUploadOptions(copy) {
     result.uploadChunkSize = !isNaN(Number(process.env['CACHE_UPLOAD_CHUNK_SIZE']))
         ? Math.min(128 * 1024 * 1024, Number(process.env['CACHE_UPLOAD_CHUNK_SIZE']) * 1024 * 1024)
         : result.uploadChunkSize;
-    debug$3(`Use Azure SDK: ${result.useAzureSdk}`);
-    debug$3(`Upload concurrency: ${result.uploadConcurrency}`);
-    debug$3(`Upload chunk size: ${result.uploadChunkSize}`);
+    debug$4(`Use Azure SDK: ${result.useAzureSdk}`);
+    debug$4(`Upload concurrency: ${result.uploadConcurrency}`);
+    debug$4(`Upload chunk size: ${result.uploadChunkSize}`);
     return result;
 }
 /**
@@ -80078,12 +80221,12 @@ function getDownloadOptions(copy) {
         isFinite(Number(segmentDownloadTimeoutMins))) {
         result.segmentTimeoutInMs = Number(segmentDownloadTimeoutMins) * 60 * 1000;
     }
-    debug$3(`Use Azure SDK: ${result.useAzureSdk}`);
-    debug$3(`Download concurrency: ${result.downloadConcurrency}`);
-    debug$3(`Request timeout (ms): ${result.timeoutInMs}`);
-    debug$3(`Cache segment download timeout mins env var: ${process.env['SEGMENT_DOWNLOAD_TIMEOUT_MINS']}`);
-    debug$3(`Segment download timeout (ms): ${result.segmentTimeoutInMs}`);
-    debug$3(`Lookup only: ${result.lookupOnly}`);
+    debug$4(`Use Azure SDK: ${result.useAzureSdk}`);
+    debug$4(`Download concurrency: ${result.downloadConcurrency}`);
+    debug$4(`Request timeout (ms): ${result.timeoutInMs}`);
+    debug$4(`Cache segment download timeout mins env var: ${process.env['SEGMENT_DOWNLOAD_TIMEOUT_MINS']}`);
+    debug$4(`Segment download timeout (ms): ${result.segmentTimeoutInMs}`);
+    debug$4(`Lookup only: ${result.lookupOnly}`);
     return result;
 }
 
@@ -80180,7 +80323,7 @@ function getCacheApiUrl(resource) {
         throw new Error('Cache Service Url not found, unable to restore cache.');
     }
     const url = `${baseUrl}_apis/artifactcache/${resource}`;
-    debug$3(`Resource Url: ${url}`);
+    debug$4(`Resource Url: ${url}`);
     return url;
 }
 function createAcceptHeader(type, apiVersion) {
@@ -80230,8 +80373,8 @@ function getCacheEntry(keys, paths, options) {
             throw new Error('Cache not found.');
         }
         setSecret(cacheDownloadUrl);
-        debug$3(`Cache Result:`);
-        debug$3(JSON.stringify(cacheResult));
+        debug$4(`Cache Result:`);
+        debug$4(JSON.stringify(cacheResult));
         return cacheResult;
     });
 }
@@ -80243,9 +80386,9 @@ function printCachesListForDiagnostics(key, httpClient, version) {
             const cacheListResult = response.result;
             const totalCount = cacheListResult === null || cacheListResult === void 0 ? void 0 : cacheListResult.totalCount;
             if (totalCount && totalCount > 0) {
-                debug$3(`No matching cache found for cache key '${key}', version '${version} and scope ${process.env['GITHUB_REF']}. There exist one or more cache(s) with similar key but they have different version or scope. See more info on cache matching here: https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows#matching-a-cache-key \nOther caches with similar key:`);
+                debug$4(`No matching cache found for cache key '${key}', version '${version} and scope ${process.env['GITHUB_REF']}. There exist one or more cache(s) with similar key but they have different version or scope. See more info on cache matching here: https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows#matching-a-cache-key \nOther caches with similar key:`);
                 for (const cacheEntry of (cacheListResult === null || cacheListResult === void 0 ? void 0 : cacheListResult.artifactCaches) || []) {
-                    debug$3(`Cache Key: ${cacheEntry === null || cacheEntry === void 0 ? void 0 : cacheEntry.cacheKey}, Cache Version: ${cacheEntry === null || cacheEntry === void 0 ? void 0 : cacheEntry.cacheVersion}, Cache Scope: ${cacheEntry === null || cacheEntry === void 0 ? void 0 : cacheEntry.scope}, Cache Created: ${cacheEntry === null || cacheEntry === void 0 ? void 0 : cacheEntry.creationTime}`);
+                    debug$4(`Cache Key: ${cacheEntry === null || cacheEntry === void 0 ? void 0 : cacheEntry.cacheKey}, Cache Version: ${cacheEntry === null || cacheEntry === void 0 ? void 0 : cacheEntry.cacheVersion}, Cache Scope: ${cacheEntry === null || cacheEntry === void 0 ? void 0 : cacheEntry.scope}, Cache Created: ${cacheEntry === null || cacheEntry === void 0 ? void 0 : cacheEntry.creationTime}`);
                 }
             }
         }
@@ -80300,7 +80443,7 @@ function getContentRange(start, end) {
 }
 function uploadChunk(httpClient, resourceUrl, openStream, start, end) {
     return __awaiter$5(this, void 0, void 0, function* () {
-        debug$3(`Uploading chunk of size ${end - start + 1} bytes at offset ${start} with content range: ${getContentRange(start, end)}`);
+        debug$4(`Uploading chunk of size ${end - start + 1} bytes at offset ${start} with content range: ${getContentRange(start, end)}`);
         const additionalHeaders = {
             'Content-Type': 'application/octet-stream',
             'Content-Range': getContentRange(start, end)
@@ -80323,7 +80466,7 @@ function uploadFile(httpClient, cacheId, archivePath, options) {
         const concurrency = assertDefined('uploadConcurrency', uploadOptions.uploadConcurrency);
         const maxChunkSize = assertDefined('uploadChunkSize', uploadOptions.uploadChunkSize);
         const parallelUploads = [...new Array(concurrency).keys()];
-        debug$3('Awaiting all uploads');
+        debug$4('Awaiting all uploads');
         let offset = 0;
         try {
             yield Promise.all(parallelUploads.map(() => __awaiter$5(this, void 0, void 0, function* () {
@@ -80371,10 +80514,10 @@ function saveCache$1(cacheId, archivePath, signedUploadURL, options) {
         }
         else {
             const httpClient = createHttpClient();
-            debug$3('Upload cache');
+            debug$4('Upload cache');
             yield uploadFile(httpClient, cacheId, archivePath, options);
             // Commit Cache
-            debug$3('Commiting cache');
+            debug$4('Commiting cache');
             const cacheSize = getArchiveFileSizeInBytes(archivePath);
             info(`Cache Size: ~${Math.round(cacheSize / (1024 * 1024))} MB (${cacheSize} B)`);
             const commitCacheResponse = yield commitCache(httpClient, cacheId, cacheSize);
@@ -83933,7 +84076,7 @@ function maskSigUrl(url) {
         }
     }
     catch (error) {
-        debug$3(`Failed to parse URL: ${url} ${error instanceof Error ? error.message : String(error)}`);
+        debug$4(`Failed to parse URL: ${url} ${error instanceof Error ? error.message : String(error)}`);
     }
 }
 /**
@@ -83959,7 +84102,7 @@ function maskSigUrl(url) {
  */
 function maskSecretUrls(body) {
     if (typeof body !== 'object' || body === null) {
-        debug$3('body is not an object or is null');
+        debug$4('body is not an object or is null');
         return;
     }
     if ('signed_upload_url' in body &&
@@ -84013,7 +84156,7 @@ class CacheServiceClient {
     request(service, method, contentType, data) {
         return __awaiter$4(this, void 0, void 0, function* () {
             const url = new URL(`/twirp/${service}/${method}`, this.baseUrl).href;
-            debug$3(`[Request] ${method} ${url}`);
+            debug$4(`[Request] ${method} ${url}`);
             const headers = {
                 'Content-Type': contentType
             };
@@ -84037,11 +84180,11 @@ class CacheServiceClient {
                     const response = yield operation();
                     const statusCode = response.message.statusCode;
                     rawBody = yield response.readBody();
-                    debug$3(`[Response] - ${response.message.statusCode}`);
-                    debug$3(`Headers: ${JSON.stringify(response.message.headers, null, 2)}`);
+                    debug$4(`[Response] - ${response.message.statusCode}`);
+                    debug$4(`Headers: ${JSON.stringify(response.message.headers, null, 2)}`);
                     const body = JSON.parse(rawBody);
                     maskSecretUrls(body);
-                    debug$3(`Body: ${JSON.stringify(body, null, 2)}`);
+                    debug$4(`Body: ${JSON.stringify(body, null, 2)}`);
                     if (this.isSuccessStatusCode(statusCode)) {
                         return { response, body };
                     }
@@ -84068,7 +84211,7 @@ class CacheServiceClient {
                 }
                 catch (error) {
                     if (error instanceof SyntaxError) {
-                        debug$3(`Raw Body: ${rawBody}`);
+                        debug$4(`Raw Body: ${rawBody}`);
                     }
                     if (error instanceof UsageError) {
                         throw error;
@@ -84362,7 +84505,7 @@ function execReadCommands(archivePath, compressionMethod, type) {
                     yield rmRF(tempDirectory);
                 }
                 catch (error) {
-                    debug$3(`Failed to delete temporary tar directory: ${error}`);
+                    debug$4(`Failed to delete temporary tar directory: ${error}`);
                 }
             }
         }
@@ -84511,12 +84654,12 @@ function isFeatureAvailable() {
 function restoreCache(paths_1, primaryKey_1, restoreKeys_1, options_1) {
     return __awaiter$2(this, arguments, void 0, function* (paths, primaryKey, restoreKeys, options, enableCrossOsArchive = false) {
         const cacheServiceVersion = getCacheServiceVersion();
-        debug$3(`Cache service version: ${cacheServiceVersion}`);
+        debug$4(`Cache service version: ${cacheServiceVersion}`);
         checkPaths(paths);
         const cacheMode = getCacheMode();
         if (!isCacheReadable(cacheMode)) {
             info(`Cache restore skipped: the effective cache-mode '${cacheMode}' does not permit reads.`);
-            debug$3(`Skipped restore for paths [${paths.join(', ')}] with primary key '${primaryKey}'.`);
+            debug$4(`Skipped restore for paths [${paths.join(', ')}] with primary key '${primaryKey}'.`);
             return undefined;
         }
         switch (cacheServiceVersion) {
@@ -84543,8 +84686,8 @@ function restoreCacheV1(paths_1, primaryKey_1, restoreKeys_1, options_1) {
         var _a;
         restoreKeys = restoreKeys || [];
         const keys = [primaryKey, ...restoreKeys];
-        debug$3('Resolved Keys:');
-        debug$3(JSON.stringify(keys));
+        debug$4('Resolved Keys:');
+        debug$4(JSON.stringify(keys));
         if (keys.length > 10) {
             throw new ValidationError(`Key Validation Error: Keys are limited to a maximum of 10.`);
         }
@@ -84584,7 +84727,7 @@ function restoreCacheV1(paths_1, primaryKey_1, restoreKeys_1, options_1) {
                 return cacheEntry.cacheKey;
             }
             archivePath = path$1.join(yield createTempDirectory(), getCacheFileName(compressionMethod));
-            debug$3(`Archive Path: ${archivePath}`);
+            debug$4(`Archive Path: ${archivePath}`);
             // Download the cache from the cache entry
             yield downloadCache(cacheEntry.archiveLocation, archivePath, options);
             if (isDebug()) {
@@ -84622,7 +84765,7 @@ function restoreCacheV1(paths_1, primaryKey_1, restoreKeys_1, options_1) {
                 yield unlinkFile(archivePath);
             }
             catch (error) {
-                debug$3(`Failed to delete archive: ${error}`);
+                debug$4(`Failed to delete archive: ${error}`);
             }
         }
         return undefined;
@@ -84645,8 +84788,8 @@ function restoreCacheV2(paths_1, primaryKey_1, restoreKeys_1, options_1) {
         options = Object.assign(Object.assign({}, options), { useAzureSdk: true });
         restoreKeys = restoreKeys || [];
         const keys = [primaryKey, ...restoreKeys];
-        debug$3('Resolved Keys:');
-        debug$3(JSON.stringify(keys));
+        debug$4('Resolved Keys:');
+        debug$4(JSON.stringify(keys));
         if (keys.length > 10) {
             throw new ValidationError(`Key Validation Error: Keys are limited to a maximum of 10.`);
         }
@@ -84677,7 +84820,7 @@ function restoreCacheV2(paths_1, primaryKey_1, restoreKeys_1, options_1) {
                 throw error;
             }
             if (!response.ok) {
-                debug$3(`Cache not found for version ${request.version} of keys: ${keys.join(', ')}`);
+                debug$4(`Cache not found for version ${request.version} of keys: ${keys.join(', ')}`);
                 return undefined;
             }
             const isRestoreKeyMatch = request.key !== response.matchedKey;
@@ -84692,8 +84835,8 @@ function restoreCacheV2(paths_1, primaryKey_1, restoreKeys_1, options_1) {
                 return response.matchedKey;
             }
             archivePath = path$1.join(yield createTempDirectory(), getCacheFileName(compressionMethod));
-            debug$3(`Archive path: ${archivePath}`);
-            debug$3(`Starting download of archive to: ${archivePath}`);
+            debug$4(`Archive path: ${archivePath}`);
+            debug$4(`Starting download of archive to: ${archivePath}`);
             yield downloadCache(response.signedDownloadUrl, archivePath, options);
             const archiveFileSize = getArchiveFileSizeInBytes(archivePath);
             info(`Cache Size: ~${Math.round(archiveFileSize / (1024 * 1024))} MB (${archiveFileSize} B)`);
@@ -84731,7 +84874,7 @@ function restoreCacheV2(paths_1, primaryKey_1, restoreKeys_1, options_1) {
                 }
             }
             catch (error) {
-                debug$3(`Failed to delete archive: ${error}`);
+                debug$4(`Failed to delete archive: ${error}`);
             }
         }
         return undefined;
@@ -84749,13 +84892,13 @@ function restoreCacheV2(paths_1, primaryKey_1, restoreKeys_1, options_1) {
 function saveCache(paths_1, key_1, options_1) {
     return __awaiter$2(this, arguments, void 0, function* (paths, key, options, enableCrossOsArchive = false) {
         const cacheServiceVersion = getCacheServiceVersion();
-        debug$3(`Cache service version: ${cacheServiceVersion}`);
+        debug$4(`Cache service version: ${cacheServiceVersion}`);
         checkPaths(paths);
         checkKey(key);
         const cacheMode = getCacheMode();
         if (!isCacheWritable(cacheMode)) {
             info(`Cache save skipped: the effective cache-mode '${cacheMode}' does not permit writes.`);
-            debug$3(`Skipped save for paths [${paths.join(', ')}] with key '${key}'.`);
+            debug$4(`Skipped save for paths [${paths.join(', ')}] with key '${key}'.`);
             return -1;
         }
         switch (cacheServiceVersion) {
@@ -84782,14 +84925,14 @@ function saveCacheV1(paths_1, key_1, options_1) {
         const compressionMethod = yield getCompressionMethod();
         let cacheId = -1;
         const cachePaths = yield resolvePaths(paths);
-        debug$3('Cache Paths:');
-        debug$3(`${JSON.stringify(cachePaths)}`);
+        debug$4('Cache Paths:');
+        debug$4(`${JSON.stringify(cachePaths)}`);
         if (cachePaths.length === 0) {
             throw new Error(`Path Validation Error: Path(s) specified in the action for caching do(es) not exist, hence no cache is being saved.`);
         }
         const archiveFolder = yield createTempDirectory();
         const archivePath = path$1.join(archiveFolder, getCacheFileName(compressionMethod));
-        debug$3(`Archive Path: ${archivePath}`);
+        debug$4(`Archive Path: ${archivePath}`);
         try {
             yield createTar(archiveFolder, cachePaths, compressionMethod);
             if (isDebug()) {
@@ -84797,12 +84940,12 @@ function saveCacheV1(paths_1, key_1, options_1) {
             }
             const fileSizeLimit = 10 * 1024 * 1024 * 1024; // 10GB per repo limit
             const archiveFileSize = getArchiveFileSizeInBytes(archivePath);
-            debug$3(`File Size: ${archiveFileSize}`);
+            debug$4(`File Size: ${archiveFileSize}`);
             // For GHES, this check will take place in ReserveCache API with enterprise file size limit
             if (archiveFileSize > fileSizeLimit && !isGhes()) {
                 throw new Error(`Cache size of ~${Math.round(archiveFileSize / (1024 * 1024))} MB (${archiveFileSize} B) is over the 10GB limit, not saving cache.`);
             }
-            debug$3('Reserving Cache');
+            debug$4('Reserving Cache');
             const reserveCacheResponse = yield reserveCache(key, paths, {
                 compressionMethod,
                 enableCrossOsArchive,
@@ -84827,7 +84970,7 @@ function saveCacheV1(paths_1, key_1, options_1) {
                 }
                 throw new ReserveCacheError(`Unable to reserve cache with key ${key}, another job may be creating this cache. More details: ${(_f = reserveCacheResponse === null || reserveCacheResponse === void 0 ? void 0 : reserveCacheResponse.error) === null || _f === void 0 ? void 0 : _f.message}`);
             }
-            debug$3(`Saving Cache (ID: ${cacheId})`);
+            debug$4(`Saving Cache (ID: ${cacheId})`);
             yield saveCache$1(cacheId, archivePath, '', options);
         }
         catch (error$1) {
@@ -84859,7 +85002,7 @@ function saveCacheV1(paths_1, key_1, options_1) {
                 yield unlinkFile(archivePath);
             }
             catch (error) {
-                debug$3(`Failed to delete archive: ${error}`);
+                debug$4(`Failed to delete archive: ${error}`);
             }
         }
         return cacheId;
@@ -84885,24 +85028,24 @@ function saveCacheV2(paths_1, key_1, options_1) {
         const twirpClient = internalCacheTwirpClient();
         let cacheId = -1;
         const cachePaths = yield resolvePaths(paths);
-        debug$3('Cache Paths:');
-        debug$3(`${JSON.stringify(cachePaths)}`);
+        debug$4('Cache Paths:');
+        debug$4(`${JSON.stringify(cachePaths)}`);
         if (cachePaths.length === 0) {
             throw new Error(`Path Validation Error: Path(s) specified in the action for caching do(es) not exist, hence no cache is being saved.`);
         }
         const archiveFolder = yield createTempDirectory();
         const archivePath = path$1.join(archiveFolder, getCacheFileName(compressionMethod));
-        debug$3(`Archive Path: ${archivePath}`);
+        debug$4(`Archive Path: ${archivePath}`);
         try {
             yield createTar(archiveFolder, cachePaths, compressionMethod);
             if (isDebug()) {
                 yield listTar(archivePath, compressionMethod);
             }
             const archiveFileSize = getArchiveFileSizeInBytes(archivePath);
-            debug$3(`File Size: ${archiveFileSize}`);
+            debug$4(`File Size: ${archiveFileSize}`);
             // Set the archive size in the options, will be used to display the upload progress
             options.archiveSizeBytes = archiveFileSize;
-            debug$3('Reserving Cache');
+            debug$4('Reserving Cache');
             const version = getCacheVersion(paths, compressionMethod, enableCrossOsArchive);
             const request = {
                 key,
@@ -84924,14 +85067,14 @@ function saveCacheV2(paths_1, key_1, options_1) {
                 signedUploadUrl = response.signedUploadUrl;
             }
             catch (error) {
-                debug$3(`Failed to reserve cache: ${error}`);
+                debug$4(`Failed to reserve cache: ${error}`);
                 const errorMessage = (_a = error === null || error === void 0 ? void 0 : error.message) !== null && _a !== void 0 ? _a : '';
                 if (errorMessage.startsWith(CACHE_WRITE_DENIED_PREFIX)) {
                     throw new CacheWriteDeniedError(`Unable to reserve cache with key ${key}. More details: ${errorMessage}`);
                 }
                 throw new ReserveCacheError(`Unable to reserve cache with key ${key}, another job may be creating this cache.`);
             }
-            debug$3(`Attempting to upload cache located at: ${archivePath}`);
+            debug$4(`Attempting to upload cache located at: ${archivePath}`);
             yield saveCache$1(cacheId, archivePath, signedUploadUrl, options);
             const finalizeRequest = {
                 key,
@@ -84939,7 +85082,7 @@ function saveCacheV2(paths_1, key_1, options_1) {
                 sizeBytes: `${archiveFileSize}`
             };
             const finalizeResponse = yield twirpClient.FinalizeCacheEntryUpload(finalizeRequest);
-            debug$3(`FinalizeCacheEntryUploadResponse: ${finalizeResponse.ok}`);
+            debug$4(`FinalizeCacheEntryUploadResponse: ${finalizeResponse.ok}`);
             if (!finalizeResponse.ok) {
                 if (finalizeResponse.message) {
                     throw new FinalizeCacheError(finalizeResponse.message);
@@ -84980,7 +85123,7 @@ function saveCacheV2(paths_1, key_1, options_1) {
                 yield unlinkFile(archivePath);
             }
             catch (error) {
-                debug$3(`Failed to delete archive: ${error}`);
+                debug$4(`Failed to delete archive: ${error}`);
             }
         }
         return cacheId;
@@ -85017,6 +85160,10 @@ function packageKey(distro, pm, version, packages) {
     const list = [...new Set(packages)].sort().join('\n');
     const hash = createHash('sha256').update(list).digest('hex').slice(0, 12);
     return `${keyPrefix()}-${distro}-${pm}-${version}-${hash}`;
+}
+/** The `cache-hit` output: true unless ROCm was downloaded. */
+function isCacheHit(source) {
+    return source !== 'download';
 }
 function describe$1(error) {
     return error instanceof Error ? error.message : String(error);
@@ -85068,6 +85215,125 @@ const noCache = {
 };
 function cacheFor(inputs) {
     return inputs.useCache ? actionsCache : noCache;
+}
+
+// Versions the action accepts
+const MULTIARCH_VERSIONS = [
+    '10.0.0',
+    '10.1.0',
+    '10.2.0'
+];
+const LEGACY_VERSIONS = ['6.2.2', '7.0.1', '7.2.4'];
+const SUPPORTED_VERSIONS = [
+    ...LEGACY_VERSIONS,
+    ...MULTIARCH_VERSIONS
+];
+const VERSION_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+function parseVersion(input) {
+    const match = VERSION_PATTERN.exec(input.trim());
+    if (!match) {
+        throw new Error(`Invalid ROCm version "${input}". Expected MAJOR.MINOR.PATCH, e.g. 10.1.0.`);
+    }
+    return {
+        major: Number(match[1]),
+        minor: Number(match[2]),
+        patch: Number(match[3])
+    };
+}
+/** Legacy: <= 7.2.x. Multi-arch: >= 10. */
+function selectScheme(version) {
+    if (version.major >= 10)
+        return 'multiarch';
+    if (version.major < 7 || (version.major === 7 && version.minor <= 2)) {
+        return 'legacy';
+    }
+    throw new Error(`ROCm ${version.major}.${version.minor}.${version.patch} uses a packaging ` +
+        `scheme this action does not support. Use 10.x or 7.2.x and older.`);
+}
+function assertSupported(input) {
+    const version = parseVersion(input);
+    selectScheme(version);
+    const normalized = `${version.major}.${version.minor}.${version.patch}`;
+    if (!SUPPORTED_VERSIONS.includes(normalized)) {
+        throw new Error(`ROCm ${normalized} is not in the supported list: ` +
+            `${SUPPORTED_VERSIONS.join(', ')}.`);
+    }
+    return version;
+}
+function formatVersion(version) {
+    return `${version.major}.${version.minor}.${version.patch}`;
+}
+
+const COMPONENTS = [
+    'runtime',
+    'dev',
+    'sdk',
+    'developer-tools',
+    'opencl'
+];
+const GFX_PATTERN = /^gfx[0-9a-f]{3,4}$/;
+const SUFFIX_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
+function parseGfx(input) {
+    const items = input
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length > 0);
+    if (items.length === 0) {
+        throw new Error('Input "gfx" is empty. Use e.g. gfx1200 or "all".');
+    }
+    if (items.includes('all')) {
+        if (items.length > 1) {
+            throw new Error('Input "gfx": "all" cannot be combined with other targets.');
+        }
+        return [];
+    }
+    for (const item of items) {
+        if (!GFX_PATTERN.test(item)) {
+            throw new Error(`Invalid gfx target "${item}". Expected e.g. gfx1200.`);
+        }
+    }
+    return [...new Set(items)].sort();
+}
+function parseComponents(input) {
+    const items = input
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length > 0);
+    if (items.length === 0) {
+        throw new Error('Input "components" is empty.');
+    }
+    for (const item of items) {
+        if (!COMPONENTS.includes(item)) {
+            throw new Error(`Invalid component "${item}". Allowed: ${COMPONENTS.join(', ')}.`);
+        }
+    }
+    return [...new Set(items)];
+}
+function parseBoolean(name, input) {
+    const value = input.trim().toLowerCase();
+    if (value === 'true')
+        return true;
+    if (value === 'false')
+        return false;
+    throw new Error(`Input "${name}" must be "true" or "false", got "${input}".`);
+}
+function parseInputs(raw) {
+    if (!raw.version.trim()) {
+        throw new Error(`Input "version" is required: pin the ROCm version to install, e.g. ` +
+            `${MULTIARCH_VERSIONS.at(-1)}. Supported: ${SUPPORTED_VERSIONS.join(', ')}.`);
+    }
+    const version = formatVersion(assertSupported(raw.version));
+    const suffix = raw.logFileSuffix.trim() || 'log.txt';
+    if (!SUFFIX_PATTERN.test(suffix)) {
+        throw new Error(`Invalid log-file-suffix "${suffix}".`);
+    }
+    return {
+        version,
+        gfx: parseGfx(raw.gfx || 'all'),
+        components: parseComponents(raw.components || 'dev'),
+        useCache: parseBoolean('use-cache', raw.useCache || 'false'),
+        logFileSuffix: suffix
+    };
 }
 
 (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
@@ -85171,8 +85437,8 @@ function downloadTool(url, dest, auth, headers) {
     return __awaiter(this, void 0, void 0, function* () {
         dest = dest || path$1.join(_getTempDirectory(), crypto.randomUUID());
         yield mkdirP(path$1.dirname(dest));
-        debug$3(`Downloading ${url}`);
-        debug$3(`Destination ${dest}`);
+        debug$4(`Downloading ${url}`);
+        debug$4(`Destination ${dest}`);
         const maxAttempts = 3;
         const minSeconds = _getGlobal('TEST_DOWNLOAD_TOOL_RETRY_MIN_SECONDS', 10);
         const maxSeconds = _getGlobal('TEST_DOWNLOAD_TOOL_RETRY_MAX_SECONDS', 20);
@@ -85205,7 +85471,7 @@ function downloadToolAttempt(url, dest, auth, headers) {
         const response = yield http.get(url, headers);
         if (response.message.statusCode !== 200) {
             const err = new HTTPError(response.message.statusCode);
-            debug$3(`Failed to download from "${url}". Code(${response.message.statusCode}) Message(${response.message.statusMessage})`);
+            debug$4(`Failed to download from "${url}". Code(${response.message.statusCode}) Message(${response.message.statusMessage})`);
             throw err;
         }
         // Download the response body
@@ -85215,19 +85481,19 @@ function downloadToolAttempt(url, dest, auth, headers) {
         let succeeded = false;
         try {
             yield pipeline(readStream, fs.createWriteStream(dest));
-            debug$3('download complete');
+            debug$4('download complete');
             succeeded = true;
             return dest;
         }
         finally {
             // Error, delete dest before retry
             if (!succeeded) {
-                debug$3('download failed');
+                debug$4('download failed');
                 try {
                     yield rmRF(dest);
                 }
                 catch (err) {
-                    debug$3(`Failed to delete '${dest}'. ${err.message}`);
+                    debug$4(`Failed to delete '${dest}'. ${err.message}`);
                 }
             }
         }
@@ -85249,6 +85515,145 @@ function _getGlobal(key, defaultValue) {
     const value = global[key];
     /* eslint-enable @typescript-eslint/no-explicit-any */
     return value !== undefined ? value : defaultValue;
+}
+
+/** Lines kept in memory for the failure message. */
+const TAIL_LINES = 200;
+/** Where the install log goes: RUNNER_TEMP, so the runner cleans it up. */
+function logPath(suffix) {
+    return path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), `setup-rocm-${suffix}`);
+}
+/**
+ * The full output of an install: commands, package manager and download
+ * output. Written to a file for the `log-file` output, with the last lines
+ * kept in memory so a failure message never re-reads a large file.
+ *
+ * The log must never fail the install: if the file cannot be written, it
+ * warns once and keeps only the in-memory tail.
+ */
+class InstallLog {
+    keep;
+    fd;
+    file;
+    lines = [];
+    count = 0;
+    /** The last line of the previous chunk, until its newline arrives. */
+    partial = '';
+    constructor(keep = TAIL_LINES) {
+        this.keep = keep;
+    }
+    /** The log file, or undefined when it could not be opened. */
+    get path() {
+        return this.file;
+    }
+    /** Create (or truncate) `file` and log to it from now on. */
+    open(file) {
+        try {
+            fs$1.mkdirSync(path$2.dirname(file), { recursive: true });
+            this.fd = fs$1.openSync(file, 'w');
+            this.file = file;
+        }
+        catch (error) {
+            this.fail(`open ${file}`, error);
+        }
+        return this;
+    }
+    /** Raw command output; may end in the middle of a line. */
+    chunk(data) {
+        const text = data.toString();
+        this.write(text);
+        const parts = (this.partial + text).split(/\r?\n/);
+        this.partial = parts.pop() ?? '';
+        for (const line of parts)
+            this.remember(line);
+    }
+    /** One complete line. */
+    line(text) {
+        this.chunk(`${this.flushPartial()}${text}\n`);
+    }
+    /** A header that separates the steps of the install. */
+    section(title) {
+        this.line(`==== ${title} (${new Date().toISOString()}) ====`);
+    }
+    /** Complete lines logged so far, including those no longer in the tail. */
+    get lineCount() {
+        return this.count;
+    }
+    /**
+     * The lines logged after the first `mark` lines (a past `lineCount`),
+     * at most the last `n` of them.
+     */
+    linesSince(mark, n = this.keep) {
+        const after = this.count - mark + (this.partial ? 1 : 0);
+        return after <= 0 ? [] : this.tail(Math.min(n, after));
+    }
+    /** The last `n` lines logged, oldest first. */
+    tail(n = this.keep) {
+        const all = this.partial ? [...this.lines, this.partial] : this.lines;
+        return all.slice(-n);
+    }
+    close() {
+        if (this.fd === undefined)
+            return;
+        try {
+            fs$1.closeSync(this.fd);
+        }
+        catch {
+            // Nothing left to write; the runner removes RUNNER_TEMP anyway.
+        }
+        this.fd = undefined;
+    }
+    /** Start a new line if the last chunk did not end with one. */
+    flushPartial() {
+        return this.partial ? '\n' : '';
+    }
+    remember(line) {
+        this.lines.push(line);
+        this.count++;
+        if (this.lines.length > this.keep)
+            this.lines.shift();
+    }
+    write(text) {
+        if (this.fd === undefined)
+            return;
+        try {
+            fs$1.writeSync(this.fd, text);
+        }
+        catch (error) {
+            this.fail(`write ${this.file}`, error);
+        }
+    }
+    fail(what, error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        warning(`Could not ${what} for the install log (${reason}); ` +
+            `continuing without a log file.`);
+        if (this.fd !== undefined) {
+            try {
+                fs$1.closeSync(this.fd);
+            }
+            catch {
+                // Already failing; the warning above says so.
+            }
+        }
+        this.fd = undefined;
+        this.file = undefined;
+    }
+}
+/**
+ * Start a step-log group and the matching section in the install log, so
+ * the two line up when reading the log next to the step output.
+ */
+function startGroup(title, log) {
+    startGroup$1(title);
+    log?.section(title);
+}
+/**
+ * Explain a decision: in the step log with step debug logging on, and
+ * always in the install log.
+ */
+function debug(message, log) {
+    debug$4(message);
+    log?.line(`[debug] ${message}`);
 }
 
 /** Package-name suffix and install directory use MAJOR.MINOR only. */
@@ -85335,26 +85740,60 @@ async function resolveElevation() {
     throw new Error('Installing ROCm needs root privileges: run the job as root ' +
         '(e.g. in a container) or make sudo available on the runner');
 }
-/** Run a command that needs root privileges. */
-async function asRoot(args) {
+/**
+ * The command as a person would name it: without the `env VAR=value`
+ * prefix, which only sets up the environment.
+ */
+function commandName(args) {
+    let start = 0;
+    if (args[0] === 'env') {
+        start = 1;
+        while (args[start]?.includes('='))
+            start++;
+    }
+    return args.slice(start).join(' ');
+}
+/**
+ * Run a command that needs root privileges. Its output goes to `log`, not
+ * the step log, which only shows the command line; with step debug logging
+ * on, the output is shown there too. A failure names the command that
+ * failed, not sudo.
+ */
+async function asRoot(args, log) {
     const [cmd, ...rest] = args;
     if (cmd === undefined)
         throw new Error('asRoot: no command given');
-    if ((await resolveElevation()) === 'direct')
-        await exec(cmd, rest);
-    else
-        await exec('sudo', args);
+    const run = (await resolveElevation()) === 'direct' ? [cmd, ...rest] : ['sudo', ...args];
+    const [program = cmd, ...programArgs] = run;
+    const line = `[command]${run.join(' ')}`;
+    info(line);
+    log?.line(line);
+    const echo = isDebug();
+    const output = (data) => {
+        log?.chunk(data);
+        if (echo)
+            process.stdout.write(data);
+    };
+    const code = await exec(program, programArgs, {
+        silent: true,
+        ignoreReturnCode: true,
+        listeners: { stdout: output, stderr: output }
+    });
+    if (code !== 0) {
+        log?.line(`[exit code ${code}]`);
+        throw new Error(`${commandName(args)} failed with exit code ${code}`);
+    }
 }
 /**
  * Give `dir` and everything in it to the user this action runs as, after a
  * package manager running as root wrote there. Nothing to do as root.
  */
-async function reclaim(dir) {
+async function reclaim(dir, log) {
     const uid = process.getuid?.();
     const gid = process.getgid?.();
     if (uid === undefined || gid === undefined || uid === 0)
         return;
-    await asRoot(['chown', '-R', `${uid}:${gid}`, dir]);
+    await asRoot(['chown', '-R', `${uid}:${gid}`, dir], log);
 }
 
 const KEYRING_PATH = '/etc/apt/keyrings/amdrocm.gpg';
@@ -85394,7 +85833,7 @@ async function debVersions(pkg) {
  * Without ca-certificates apt silently ignores https repos, so this must run
  * before they are added rather than being inferred from a failure.
  */
-async function ensurePackages(packages) {
+async function ensurePackages(packages, log) {
     const missing = [];
     for (const pkg of packages)
         if (!(await isInstalled(pkg)))
@@ -85402,14 +85841,8 @@ async function ensurePackages(packages) {
     if (missing.length === 0)
         return;
     info(`Installing missing prerequisites: ${missing.join(' ')}`);
-    await asRoot([...APT_GET, 'update']);
-    await asRoot([
-        ...APT_GET,
-        'install',
-        '-y',
-        '--no-install-recommends',
-        ...missing
-    ]);
+    await asRoot([...APT_GET, 'update'], log);
+    await asRoot([...APT_GET, 'install', '-y', '--no-install-recommends', ...missing], log);
 }
 /**
  * apt-get options that keep the .debs in `dir`. apt creates `dir/partial`
@@ -85440,27 +85873,19 @@ const apt = {
     kind: 'apt',
     hostPackages: [],
     installedVersions: debVersions,
-    async ensurePrereqs() {
-        await ensurePackages(APT_PREREQS);
+    async ensurePrereqs(log) {
+        await ensurePackages(APT_PREREQS, log);
     },
-    async addRepo(distro, keyFile) {
-        await asRoot(['mkdir', '-p', path$2.posix.dirname(KEYRING_PATH)]);
-        await asRoot([
-            'gpg',
-            '--batch',
-            '--yes',
-            '--dearmor',
-            '-o',
-            KEYRING_PATH,
-            keyFile
-        ]);
-        await asRoot(['chmod', '0644', KEYRING_PATH]);
+    async addRepo(distro, keyFile, log) {
+        await asRoot(['mkdir', '-p', path$2.posix.dirname(KEYRING_PATH)], log);
+        await asRoot(['gpg', '--batch', '--yes', '--dearmor', '-o', KEYRING_PATH, keyFile], log);
+        await asRoot(['chmod', '0644', KEYRING_PATH], log);
         const tmp = path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), 'amdrocm.sources');
         fs$1.writeFileSync(tmp, buildSources(distro));
-        await asRoot(['install', '-m', '0644', tmp, SOURCES_PATH]);
+        await asRoot(['install', '-m', '0644', tmp, SOURCES_PATH], log);
     },
-    async install(packages, { downloadDir } = {}) {
-        await asRoot([...APT_GET, 'update']);
+    async install(packages, { downloadDir, log } = {}) {
+        await asRoot([...APT_GET, 'update'], log);
         await asRoot([
             ...APT_GET,
             ...(downloadDir ? keepDebsIn(downloadDir) : []),
@@ -85468,7 +85893,7 @@ const apt = {
             '-y',
             '--no-install-recommends',
             ...packages
-        ]);
+        ], log);
     }
 };
 
@@ -85516,14 +85941,14 @@ const describe = (error) => error instanceof Error ? error.message : String(erro
  * signed metadata, so the cache only saves downloading them. Returns true
  * on a cache hit.
  */
-async function withDownloadDir(install, cached) {
+async function withDownloadDir(install, cached, log) {
     const dir = downloadDir();
     try {
         remove(dir);
     }
     catch {
         // Left behind as root's by a run that was cancelled mid-install.
-        await reclaim(dir);
+        await reclaim(dir, log);
         remove(dir);
     }
     fs$1.mkdirSync(dir, { recursive: true });
@@ -85540,7 +85965,7 @@ async function withDownloadDir(install, cached) {
     finally {
         let owned = false;
         try {
-            await reclaim(dir);
+            await reclaim(dir, log);
             owned = true;
         }
         catch (error) {
@@ -85618,15 +86043,22 @@ function legacyPackages(components) {
         ...new Set([...components.map((c) => PACKAGES[c]), ...EXTRA_PACKAGES])
     ];
 }
-async function allInstalled(packages) {
+/** Whether `prefix` has hipcc and every package is installed; says why not. */
+async function isReusable(prefix, packages, log) {
+    if (!hasHipcc(prefix)) {
+        debug(`Not reusing: no hipcc in ${prefix}`, log);
+        return false;
+    }
     for (const pkg of packages) {
-        if ((await debVersions(pkg)).length === 0)
+        if ((await debVersions(pkg)).length === 0) {
+            debug(`Not reusing: ${pkg} is not installed`, log);
             return false;
+        }
     }
     return true;
 }
 /** Install ROCm 7.2.x and older from repo.radeon.com. */
-async function installLegacy(inputs, distro, cache = cacheFor(inputs)) {
+async function installLegacy(inputs, distro, cache = cacheFor(inputs), log) {
     const codename = codenameFor(distro);
     if (inputs.gfx.length > 0) {
         warning('Input "gfx" has no effect for ROCm 7.2.x and older; ' +
@@ -85636,27 +86068,30 @@ async function installLegacy(inputs, distro, cache = cacheFor(inputs)) {
     // enough: their own versions follow a different scheme (7.2.4.70204).
     const packages = legacyPackages(inputs.components);
     const prefix = legacyPrefix(inputs.version);
-    if (hasHipcc(prefix) && (await allInstalled(packages))) {
+    if (await isReusable(prefix, packages, log)) {
         info(`ROCm ${inputs.version} is already installed in ${prefix} ` +
             `(${packages.join(' ')}); nothing to do.`);
-        return { root: prefix, cacheHit: true };
+        return { root: prefix, source: 'reused' };
     }
     const base = listingUrl(inputs.version, codename);
-    startGroup(`Find the amdgpu-install package for ROCm ${inputs.version}`);
+    startGroup(`Find the amdgpu-install package for ROCm ${inputs.version}`, log);
+    log?.line(`Reading the directory listing ${base}`);
     const listingFile = await downloadTool(base);
     const debName = findInstallerDeb(fs$1.readFileSync(listingFile, 'utf8'));
     info(`Found ${debName}`);
+    log?.line(`Found ${debName}`);
     endGroup();
-    startGroup('Configure the AMD ROCm apt repository');
+    startGroup('Configure the AMD ROCm apt repository', log);
     const debPath = path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), debName);
     fs$1.rmSync(debPath, { force: true });
+    log?.line(`Downloading ${base}${debName}`);
     const debFile = await downloadTool(`${base}${debName}`, debPath);
-    await ensurePackages(['ca-certificates']);
-    await asRoot([...APT_GET, 'install', '-y', debFile]);
-    await asRoot([...APT_GET, 'update']);
+    await ensurePackages(['ca-certificates'], log);
+    await asRoot([...APT_GET, 'install', '-y', debFile], log);
+    await asRoot([...APT_GET, 'update'], log);
     endGroup();
-    startGroup(`Install ${packages.join(' ')}`);
-    const cacheHit = await withDownloadDir(async (dir) => {
+    startGroup(`Install ${packages.join(' ')}`, log);
+    const hit = await withDownloadDir(async (dir) => {
         await asRoot([
             ...APT_GET,
             ...keepDebsIn(dir),
@@ -85664,31 +86099,32 @@ async function installLegacy(inputs, distro, cache = cacheFor(inputs)) {
             '-y',
             '--no-install-recommends',
             ...packages
-        ]);
+        ], log);
         // Before the save: only a working install is worth caching.
         requireHipcc(prefix);
     }, {
         cache,
         flow: 'legacy',
         key: packageKey(distro, 'legacy', inputs.version, packages)
-    });
+    }, log);
     endGroup();
-    return { root: prefix, cacheHit };
+    return { root: prefix, source: hit ? 'cache' : 'download' };
 }
 
 const TARBALL_BASE = 'https://stable.repo.amd.com/rocm/core/tarball';
 const MARKER_FILE = '.setup-rocm';
-function httpGet(url, redirects = 3) {
+function httpGet(url, log, redirects = 3) {
     return new Promise((resolve, reject) => {
         const request = https$1.get(url, (res) => {
             const status = res.statusCode ?? 0;
+            log?.line(`GET ${url}: HTTP ${status}`);
             if (status >= 300 && status < 400 && res.headers.location) {
                 res.resume();
                 if (redirects === 0) {
                     reject(new Error(`Too many redirects downloading ${url}`));
                     return;
                 }
-                resolve(httpGet(new URL(res.headers.location, url).toString(), redirects - 1));
+                resolve(httpGet(new URL(res.headers.location, url).toString(), log, redirects - 1));
                 return;
             }
             if (status !== 200) {
@@ -85702,14 +86138,58 @@ function httpGet(url, redirects = 3) {
         request.on('error', reject);
     });
 }
-/** Start `tar` at an absolute path with its stdin open for the archive. */
-function spawnTar(tar, args) {
-    const child = spawn(tar, args, { stdio: ['pipe', 'inherit', 'inherit'] });
+/**
+ * Start `tar` at an absolute path with its stdin open for the archive. Its
+ * error output goes to `log` (and the step log with step debug logging on),
+ * and its last line into the error when tar fails.
+ */
+function spawnTar(tar, args, log) {
+    log?.line(`[command]${[tar, ...args].join(' ')}`);
+    const child = spawn(tar, args, { stdio: ['pipe', 'inherit', 'pipe'] });
+    const echo = isDebug();
+    let lastLine = '';
+    child.stderr?.on('data', (data) => {
+        log?.chunk(data);
+        if (echo)
+            process.stderr.write(data);
+        const lines = data
+            .toString()
+            .split(/\r?\n/)
+            .filter((l) => l.trim());
+        lastLine = lines.at(-1) ?? lastLine;
+    });
     const done = new Promise((resolve, reject) => {
         child.on('error', reject);
-        child.on('close', (code) => code === 0 ? resolve() : reject(new Error(`tar exited with code ${code}`)));
+        child.on('close', (code) => {
+            if (code === 0) {
+                resolve();
+                return;
+            }
+            log?.line(`[exit code ${code}]`);
+            const detail = lastLine ? `: ${lastLine.trim()}` : '';
+            reject(new Error(`tar exited with code ${code}${detail}`));
+        });
     });
     return { stdin: child.stdin, done };
+}
+/** Pipeline stage that counts the bytes passing through. */
+function counter() {
+    let total = 0;
+    return {
+        async *stage(source) {
+            for await (const chunk of source) {
+                total += chunk.length;
+                yield chunk;
+            }
+        },
+        bytes: () => total
+    };
+}
+function formatBytes(bytes) {
+    const mib = bytes / (1024 * 1024);
+    return mib >= 1024
+        ? `${(mib / 1024).toFixed(1)} GiB`
+        : `${mib.toFixed(1)} MiB`;
 }
 /**
  * A copy of the download written to `file` as it passes through. Writing
@@ -85728,8 +86208,17 @@ function copyToFile(file) {
     catch (e) {
         error = e;
     }
-    const remove = () => {
-        out?.destroy();
+    /**
+     * createWriteStream opens the file asynchronously, and destroy() does not
+     * cancel a pending open: removing the file before 'close' lets the open
+     * create it again afterwards. So wait for 'close', then remove.
+     */
+    const remove = async () => {
+        if (out && !out.closed) {
+            const closed = once$1(out, 'close').catch(() => { });
+            out.destroy();
+            await closed;
+        }
         try {
             fs$1.rmSync(file, { force: true });
         }
@@ -85756,7 +86245,7 @@ function copyToFile(file) {
                 return true;
             const reason = error instanceof Error ? error.message : String(error);
             warning(`Could not keep a copy of the download for the cache: ${reason}`);
-            remove();
+            await remove();
             return false;
         },
         discard: remove
@@ -85767,26 +86256,42 @@ function copyToFile(file) {
  * of the download there, for the cache. Returns true if `archive` now holds
  * the whole download.
  */
-async function downloadAndExtract(url, dest, fetcher, archive) {
-    const body = await fetcher.get(url);
-    const tar = fetcher.spawnTar(['-xzf', '-', '-C', dest]);
+async function downloadAndExtract(url, dest, fetcher, archive, log) {
+    const started = Date.now();
+    const body = await fetcher.get(url, log);
+    const tar = fetcher.spawnTar(['-xzf', '-', '-C', dest], log);
+    const count = counter();
+    const logged = () => log?.line(`Downloaded ${formatBytes(count.bytes())} in ` +
+        `${Math.round((Date.now() - started) / 1000)} s`);
     if (!archive) {
-        await Promise.all([pipeline(body, tar.stdin), tar.done]);
+        try {
+            await Promise.all([pipeline(body, count.stage, tar.stdin), tar.done]);
+        }
+        finally {
+            logged();
+        }
         return false;
     }
     const copy = copyToFile(archive);
     try {
-        await Promise.all([pipeline(body, copy.tee, tar.stdin), tar.done]);
+        await Promise.all([
+            pipeline(body, count.stage, copy.tee, tar.stdin),
+            tar.done
+        ]);
     }
     catch (error) {
-        copy.discard();
+        await copy.discard();
         throw error;
+    }
+    finally {
+        logged();
     }
     return copy.finish();
 }
 /** Extract a tarball already on disk, e.g. one restored from the cache. */
-async function extractFile(archive, dest, fetcher) {
-    const tar = fetcher.spawnTar(['-xzf', '-', '-C', dest]);
+async function extractFile(archive, dest, fetcher, log) {
+    log?.line(`Extracting ${archive}`);
+    const tar = fetcher.spawnTar(['-xzf', '-', '-C', dest], log);
     await Promise.all([
         pipeline(fs$1.createReadStream(archive), tar.stdin),
         tar.done
@@ -85856,9 +86361,10 @@ function archivePath(target) {
     const name = target.url.slice(target.url.lastIndexOf('/') + 1);
     return target.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), name);
 }
-function emptyPrefix(prefix) {
+function emptyPrefix(prefix, log) {
     if (fs$1.existsSync(prefix)) {
         info(`Removing the previous install in ${prefix}`);
+        log?.line(`Removing the previous install in ${prefix}`);
         fs$1.rmSync(prefix, { recursive: true, force: true });
     }
     fs$1.mkdirSync(prefix, { recursive: true });
@@ -85868,53 +86374,69 @@ function emptyPrefix(prefix) {
  * fail the step, so on failure it empties the prefix again and returns
  * false, and the caller downloads instead.
  */
-async function extractCached(archive, prefix, fetcher) {
-    startGroup(`Extract the cached ${archive}`);
+async function extractCached(archive, prefix, fetcher, log) {
+    startGroup(`Extract the cached ${archive}`, log);
     try {
         const started = Date.now();
-        await extractFile(archive, prefix, fetcher);
+        await extractFile(archive, prefix, fetcher, log);
         info(`Done in ${Math.round((Date.now() - started) / 1000)} s`);
         return true;
     }
     catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        warning(`Could not extract the cached tarball (${reason}); downloading it instead.`);
-        emptyPrefix(prefix);
+        const message = `Could not extract the cached tarball (${reason}); downloading it instead.`;
+        warning(message);
+        log?.line(message);
+        emptyPrefix(prefix, log);
         return false;
     }
     finally {
         endGroup();
     }
 }
+/** Whether `prefix` already holds `stamp`; says why not in the debug log. */
+function isUpToDate(hipcc, marker, stamp, log) {
+    if (!fs$1.existsSync(hipcc)) {
+        debug(`Not reusing: ${hipcc} does not exist`, log);
+        return false;
+    }
+    if (!fs$1.existsSync(marker)) {
+        debug(`Not reusing: no ${marker} from an earlier run`, log);
+        return false;
+    }
+    const found = fs$1.readFileSync(marker, 'utf8').trim();
+    if (found !== stamp) {
+        debug(`Not reusing: ${marker} has "${found}", need "${stamp}"`, log);
+        return false;
+    }
+    return true;
+}
 /**
  * Install a ROCm tarball into `prefix`, idempotently: an install with the
  * same stamp is kept, anything else in `prefix` is replaced. The tarball
  * comes from `cache` when it has it, otherwise from `url`, and is then
- * saved to `cache`. Returns true if nothing was downloaded: the install was
- * already there or came from the cache.
+ * saved to `cache`. Returns where the install came from.
  */
-async function installTarball(target, fetcher, cache = noCache) {
+async function installTarball(target, fetcher, cache = noCache, log) {
     const { url, prefix, hipcc, stamp, cacheKey } = target;
     const marker = target.join(prefix, MARKER_FILE);
-    const upToDate = fs$1.existsSync(hipcc) &&
-        fs$1.existsSync(marker) &&
-        fs$1.readFileSync(marker, 'utf8').trim() === stamp;
-    if (upToDate) {
+    if (isUpToDate(hipcc, marker, stamp, log)) {
         info(`ROCm ${stamp} is already installed in ${prefix}`);
-        return true;
+        log?.line(`ROCm ${stamp} is already installed in ${prefix}`);
+        return 'reused';
     }
-    emptyPrefix(prefix);
+    emptyPrefix(prefix, log);
     const caching = cache.enabled;
     const archive = archivePath(target);
     try {
         const fromCache = caching &&
             (await cache.restore([archive], cacheKey)) &&
-            (await extractCached(archive, prefix, fetcher));
+            (await extractCached(archive, prefix, fetcher, log));
         let archived = false;
         if (!fromCache) {
-            startGroup(`Download and extract ${url}`);
+            startGroup(`Download and extract ${url}`, log);
             const started = Date.now();
-            archived = await downloadAndExtract(url, prefix, fetcher, caching ? archive : undefined);
+            archived = await downloadAndExtract(url, prefix, fetcher, caching ? archive : undefined, log);
             info(`Done in ${Math.round((Date.now() - started) / 1000)} s`);
             endGroup();
         }
@@ -85925,7 +86447,7 @@ async function installTarball(target, fetcher, cache = noCache) {
         fs$1.writeFileSync(marker, `${stamp}\n`);
         if (archived)
             await cache.save([archive], cacheKey);
-        return fromCache;
+        return fromCache ? 'cache' : 'download';
     }
     finally {
         // The tarball can be several GB; it is not needed once extracted.
@@ -85960,7 +86482,7 @@ function tarballPrefix(version, isRoot, toolCache) {
 /** The system tar, not whatever is first on PATH. */
 const linuxFetcher = {
     get: httpGet,
-    spawnTar: (args) => spawnTar('/usr/bin/tar', args)
+    spawnTar: (args, log) => spawnTar('/usr/bin/tar', args, log)
 };
 /**
  * What the tarball needs from the host and cannot bring along.
@@ -85980,24 +86502,27 @@ async function hostToolWarnings() {
 /**
  * Install the ROCm 10.x Linux tarball, for distros without an AMD repo.
  */
-async function installLinuxTarball(inputs, fetcher = linuxFetcher, cache = cacheFor(inputs)) {
+async function installLinuxTarball(inputs, fetcher = linuxFetcher, cache = cacheFor(inputs), log) {
     const family = linuxFamily(inputs.gfx);
+    debug(`Tarball family for gfx ${inputs.gfx.join(',') || 'all'}: ${family}`, log);
     const prefix = tarballPrefix(inputs.version, process.getuid?.() === 0, process.env['RUNNER_TOOL_CACHE']);
     if (inputs.components.some((c) => c !== 'dev')) {
         warning('Input "components" has no effect with the tarball; it is installed ' +
             'whole.');
     }
-    for (const warning$1 of await hostToolWarnings())
+    for (const warning$1 of await hostToolWarnings()) {
         warning(warning$1);
-    const cacheHit = await installTarball({
+        log?.line(`Warning: ${warning$1}`);
+    }
+    const source = await installTarball({
         url: linuxTarballUrl(inputs.version, family),
         prefix,
         hipcc: path$2.posix.join(prefix, 'bin', 'hipcc'),
         stamp: `${family} ${inputs.version}`,
         cacheKey: tarballKey('linux', family, inputs.version),
         join: path$2.posix.join
-    }, fetcher, cache);
-    return { root: prefix, cacheHit };
+    }, fetcher, cache, log);
+    return { root: prefix, source };
 }
 
 /** Windows has the client families only. */
@@ -86014,14 +86539,15 @@ function windowsPrefix(version, drive = 'C:') {
 }
 const defaultFetcher = {
     get: httpGet,
-    spawnTar(args) {
+    spawnTar(args, log) {
         const tar = path$2.win32.join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'tar.exe');
-        return spawnTar(tar, args);
+        return spawnTar(tar, args, log);
     }
 };
 /** Install the ROCm 10.x tarball on Windows. */
-async function installWindows(inputs, fetcher = defaultFetcher, cache = cacheFor(inputs)) {
+async function installWindows(inputs, fetcher = defaultFetcher, cache = cacheFor(inputs), log) {
     const family = windowsFamily(inputs.gfx);
+    debug(`Tarball family for gfx ${inputs.gfx.join(',') || 'all'}: ${family}`, log);
     const prefix = windowsPrefix(inputs.version, process.env['SystemDrive']);
     const hipcc = path$2.win32.join(prefix, 'bin', 'hipcc.exe');
     const stamp = `${family} ${inputs.version}`;
@@ -86029,15 +86555,15 @@ async function installWindows(inputs, fetcher = defaultFetcher, cache = cacheFor
         warning('Input "components" has no effect on Windows; the tarball is installed ' +
             'whole.');
     }
-    const cacheHit = await installTarball({
+    const source = await installTarball({
         url: tarballUrl(inputs.version, family),
         prefix,
         hipcc,
         stamp,
         cacheKey: tarballKey('windows', family, inputs.version),
         join: path$2.win32.join
-    }, fetcher, cache);
-    return { root: prefix, cacheHit };
+    }, fetcher, cache, log);
+    return { root: prefix, source };
 }
 
 /**
@@ -86100,12 +86626,148 @@ function describePlan(plan) {
     }
     return lines;
 }
-/** The step's failure message: the error +plan. */
-function failureMessage(error, plan) {
+/** Lines of the install log shown in a failure message. */
+const LOG_TAIL_LINES = 60;
+/**
+ * Longer lines are cut, so the message stays well under the size GitHub
+ * shows for an annotation (about 64 KB) whatever the output looked like.
+ */
+const MAX_LINE = 300;
+function clip(line) {
+    return line.length > MAX_LINE ? `${line.slice(0, MAX_LINE)}…` : line;
+}
+const lineCount = (n) => (n === 1 ? 'line' : `${n} lines`);
+function block(header, lines) {
+    return lines.length === 0 ? [] : ['', header, ...lines.map(clip)];
+}
+/**
+ * The step's failure message: the error, the plan and, when the install got
+ * that far, the end of the install log and of the system logs, so the
+ * failure can be diagnosed without re-running with debug logging on.
+ */
+function failureMessage(error, plan, diagnostics) {
     const message = error instanceof Error ? error.message : String(error);
     if (!plan)
         return message;
-    return [message, '', 'Install context:', ...describePlan(plan)].join('\n');
+    const lines = [message, '', 'Install context:', ...describePlan(plan)];
+    if (diagnostics) {
+        const { logTail, logFile, systemLogs } = diagnostics;
+        const tail = logTail.slice(-LOG_TAIL_LINES);
+        const where = logFile ? ` (full log: ${logFile}, output log-file)` : '';
+        lines.push(...block(`Last ${lineCount(tail.length)} of the install log${where}:`, tail));
+        for (const { path, lines: added } of systemLogs) {
+            lines.push(...block(`Last ${lineCount(added.length)} added to ${path}:`, added));
+        }
+    }
+    return lines.join('\n');
+}
+
+/** Lines of each system log shown in a failure message. */
+const SYSTEM_LOG_LINES = 40;
+/** At most this much of a system log is read, from its end. */
+const MAX_READ = 256 * 1024;
+/**
+ * The package manager's own logs. term.log has dpkg's maintainer-script
+ * output, which apt-get prints only in part. dnf 5 (Fedora 41+, EL 10)
+ * writes dnf5.log instead of dnf.log.
+ */
+function systemLogPaths(platform) {
+    if (platform.os !== 'linux' || platform.noPackageRepo)
+        return [];
+    switch (platform.packageManager) {
+        case 'apt':
+            return ['/var/log/apt/term.log'];
+        case 'dnf':
+            return ['/var/log/dnf5.log', '/var/log/dnf.log'];
+        default:
+            return [];
+    }
+}
+/**
+ * Note how long each system log is before the install, so a failure shows
+ * only what this run added, not what the image build left there. stat needs
+ * no read permission, so this works for root-only term.log too.
+ */
+function markSystemLogs(platform) {
+    return systemLogPaths(platform).map((path) => {
+        try {
+            return { path, size: fs$1.statSync(path).size };
+        }
+        catch {
+            return { path, size: 0 };
+        }
+    });
+}
+/** Read `path` from byte `start`, keeping at most the last MAX_READ bytes. */
+function readFrom(path, start) {
+    const fd = fs$1.openSync(path, 'r');
+    try {
+        const size = fs$1.fstatSync(fd).size;
+        const from = Math.max(start, size - MAX_READ);
+        const buffer = Buffer.alloc(Math.max(0, size - from));
+        fs$1.readSync(fd, buffer, 0, buffer.length, from);
+        return buffer.toString('utf8');
+    }
+    finally {
+        fs$1.closeSync(fd);
+    }
+}
+/**
+ * Read a root-only log (term.log is root:adm 0640) through sudo, without
+ * echoing anything to the step log. `-n`: never wait for a password.
+ */
+async function readAsRoot(path, start) {
+    if (process.getuid?.() === 0)
+        return undefined; // A direct read failed as root.
+    if (!(await which('sudo', false)))
+        return undefined;
+    const { exitCode, stdout } = await getExecOutput('sudo', ['-n', 'tail', '-c', `+${start + 1}`, path], { silent: true, ignoreReturnCode: true });
+    return exitCode === 0 ? stdout.slice(-MAX_READ) : undefined;
+}
+async function addedSince(mark) {
+    let size;
+    try {
+        size = fs$1.statSync(mark.path).size;
+    }
+    catch {
+        return undefined;
+    }
+    // Smaller than before: rotated during the run, so all of it is new.
+    const start = size < mark.size ? 0 : mark.size;
+    if (size === start)
+        return undefined;
+    try {
+        return readFrom(mark.path, start);
+    }
+    catch (error) {
+        const code = error.code;
+        if (code !== 'EACCES' && code !== 'EPERM')
+            return undefined;
+        return readAsRoot(mark.path, start);
+    }
+}
+/**
+ * The last lines each system log gained since `marks` were taken. Best
+ * effort: a missing, unchanged or unreadable log is left out, and this
+ * never throws, since it runs while reporting another failure.
+ */
+async function systemLogTails(marks, lines = SYSTEM_LOG_LINES) {
+    const tails = [];
+    for (const mark of marks) {
+        try {
+            const text = await addedSince(mark);
+            const kept = (text ?? '')
+                .split(/\r?\n/)
+                .filter((line) => line.trim().length > 0)
+                .slice(-lines);
+            if (kept.length > 0)
+                tails.push({ path: mark.path, lines: kept });
+        }
+        catch {
+            // Diagnostics only; the original error is what matters.
+        }
+    }
+    return tails;
 }
 
 function buildEnv(root, os) {
@@ -86156,10 +86818,14 @@ function parseFingerprints(colonOutput) {
  * Download the AMD signing key and refuse it unless it carries the expected
  * fingerprint. Returns the path of the ASCII-armored key file.
  */
-async function fetchCheckedKey() {
+async function fetchCheckedKey(log) {
+    log?.line(`Downloading the signing key ${KEY_URL}`);
     const keyFile = await downloadTool(KEY_URL);
     const shown = await getExecOutput('gpg', ['--show-keys', '--with-colons', keyFile], { silent: true });
-    if (!parseFingerprints(shown.stdout).includes(KEY_FINGERPRINT)) {
+    const fingerprints = parseFingerprints(shown.stdout);
+    log?.line(`Key fingerprints: ${fingerprints.join(' ') || '(none)'}; ` +
+        `expected ${KEY_FINGERPRINT}`);
+    if (!fingerprints.includes(KEY_FINGERPRINT)) {
         throw new Error(`The downloaded AMD signing key does not match the expected fingerprint ` +
             `${KEY_FINGERPRINT}. Refusing to trust it.`);
     }
@@ -86171,16 +86837,23 @@ async function fetchCheckedKey() {
  * self-hosted runner that ran the action before. Package names carry
  * MAJOR.MINOR only, so the installed version must match exactly.
  */
-async function isAlreadyInstalled(pm, packages, version, prefix) {
-    if (!hasHipcc(prefix))
+async function isAlreadyInstalled(pm, packages, version, prefix, log) {
+    if (!hasHipcc(prefix)) {
+        debug(`Not reusing: no hipcc in ${prefix}`, log);
         return false;
+    }
     for (const pkg of packages) {
-        if (!(await pm.installedVersions(pkg)).includes(version))
+        const installed = await pm.installedVersions(pkg);
+        if (!installed.includes(version)) {
+            debug(`Not reusing: ${pkg} is ${installed.length > 0 ? `at ${installed.join(', ')}` : 'not installed'}, need ${version}`, log);
             return false;
+        }
     }
     for (const pkg of pm.hostPackages) {
-        if ((await pm.installedVersions(pkg)).length === 0)
+        if ((await pm.installedVersions(pkg)).length === 0) {
+            debug(`Not reusing: host package ${pkg} is not installed`, log);
             return false;
+        }
     }
     return true;
 }
@@ -86188,29 +86861,29 @@ async function isAlreadyInstalled(pm, packages, version, prefix) {
  * Install ROCm 10.x from the multi-arch package repo. The steps are the same
  * on every distro; only the package manager differs.
  */
-async function installMultiArch(inputs, distro, pm, cache = cacheFor(inputs)) {
+async function installMultiArch(inputs, distro, pm, cache = cacheFor(inputs), log) {
     const packages = packageNames(inputs.version, inputs.gfx, inputs.components, pm.kind);
     const prefix = installPrefix(inputs.version);
-    if (await isAlreadyInstalled(pm, packages, inputs.version, prefix)) {
+    if (await isAlreadyInstalled(pm, packages, inputs.version, prefix, log)) {
         info(`ROCm ${inputs.version} is already installed in ${prefix} ` +
             `(${packages.join(' ')}); nothing to do.`);
-        return { root: prefix, cacheHit: true };
+        return { root: prefix, source: 'reused' };
     }
-    startGroup(`Configure the AMD ROCm ${pm.kind} repository`);
-    await pm.ensurePrereqs();
-    await pm.addRepo(distro, await fetchCheckedKey());
+    startGroup(`Configure the AMD ROCm ${pm.kind} repository`, log);
+    await pm.ensurePrereqs(log);
+    await pm.addRepo(distro, await fetchCheckedKey(log), log);
     endGroup();
-    startGroup(`Install ${packages.join(' ')}`);
-    const cacheHit = await withDownloadDir(async (downloadDir) => {
-        await pm.install(packages, { downloadDir });
+    startGroup(`Install ${packages.join(' ')}`, log);
+    const hit = await withDownloadDir(async (downloadDir) => {
+        await pm.install(packages, { downloadDir, log });
         requireHipcc(prefix);
     }, {
         cache,
         flow: pm.kind,
         key: packageKey(distro, pm.kind, inputs.version, packages)
-    });
+    }, log);
     endGroup();
-    return { root: prefix, cacheHit };
+    return { root: prefix, source: hit ? 'cache' : 'download' };
 }
 
 /**
@@ -86259,12 +86932,12 @@ const NO_WEAK_DEPS = '--setopt=install_weak_deps=False';
  */
 const DNF_PREREQS = ['ca-certificates', 'gnupg2'];
 /** Install those of `packages` that are missing; no dnf call otherwise. */
-async function ensureRpmPackages(packages) {
+async function ensureRpmPackages(packages, log) {
     const missing = await missingRpms(packages);
     if (missing.length === 0)
         return;
     info(`Installing missing prerequisites: ${missing.join(' ')}`);
-    await asRoot([...DNF, 'install', NO_WEAK_DEPS, ...missing]);
+    await asRoot([...DNF, 'install', NO_WEAK_DEPS, ...missing], log);
 }
 /**
  * dnf options that keep the .rpms in `dir`, under
@@ -86291,20 +86964,20 @@ const dnf = {
     kind: 'dnf',
     hostPackages: HIPCC_HOST_PACKAGES,
     installedVersions: rpmVersions,
-    async ensurePrereqs() {
-        await ensureRpmPackages(DNF_PREREQS);
+    async ensurePrereqs(log) {
+        await ensureRpmPackages(DNF_PREREQS, log);
     },
-    async addRepo(distro, keyFile) {
-        await asRoot(['install', '-D', '-m', '0644', keyFile, KEY_PATH]);
-        await asRoot(['rpm', '--import', KEY_PATH]);
+    async addRepo(distro, keyFile, log) {
+        await asRoot(['install', '-D', '-m', '0644', keyFile, KEY_PATH], log);
+        await asRoot(['rpm', '--import', KEY_PATH], log);
         const tmp = path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), 'amdrocm.repo');
         fs$1.writeFileSync(tmp, buildRepoFile$1(distro));
-        await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH$1]);
+        await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH$1], log);
     },
-    async install(packages, { downloadDir } = {}) {
+    async install(packages, { downloadDir, log } = {}) {
         const keep = downloadDir ? keepRpmsIn(downloadDir) : [];
         // Fetch and verify the AMD metadata first -> chech signature
-        await asRoot([...DNF, ...keep, 'makecache', '--repo', REPO_ID$1]);
+        await asRoot([...DNF, ...keep, 'makecache', '--repo', REPO_ID$1], log);
         await asRoot([
             ...DNF,
             ...keep,
@@ -86312,7 +86985,7 @@ const dnf = {
             NO_WEAK_DEPS,
             ...packages,
             ...HIPCC_HOST_PACKAGES
-        ]);
+        ], log);
     }
 };
 
@@ -86351,22 +87024,22 @@ const zypper = {
     kind: 'zypper',
     hostPackages: HIPCC_HOST_PACKAGES,
     installedVersions: rpmVersions,
-    async ensurePrereqs() {
+    async ensurePrereqs(log) {
         const missing = await missingRpms(ZYPPER_PREREQS);
         if (missing.length === 0)
             return;
         info(`Installing missing prerequisites: ${missing.join(' ')}`);
-        await asRoot([...ZYPPER, 'install', NO_RECOMMENDS, ...missing]);
+        await asRoot([...ZYPPER, 'install', NO_RECOMMENDS, ...missing], log);
     },
-    async addRepo(distro, keyFile) {
-        await asRoot(['rpm', '--import', keyFile]);
+    async addRepo(distro, keyFile, log) {
+        await asRoot(['rpm', '--import', keyFile], log);
         const tmp = path$2.join(process.env['RUNNER_TEMP'] ?? os$1.tmpdir(), 'amdrocm.repo');
         fs$1.writeFileSync(tmp, buildRepoFile(distro));
-        await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH]);
+        await asRoot(['install', '-m', '0644', tmp, REPO_FILE_PATH], log);
     },
-    async install(packages, { downloadDir } = {}) {
+    async install(packages, { downloadDir, log } = {}) {
         // Fetch and verify the AMD metadata first - > fail signature
-        await asRoot([...ZYPPER, 'refresh', REPO_ID]);
+        await asRoot([...ZYPPER, 'refresh', REPO_ID], log);
         await asRoot([
             ...ZYPPER,
             // Packages land in <dir>/amdrocm/, as the repo keeps them at its root.
@@ -86375,7 +87048,7 @@ const zypper = {
             NO_RECOMMENDS,
             ...packages,
             ...HIPCC_HOST_PACKAGES
-        ]);
+        ], log);
     }
 };
 
@@ -86389,6 +87062,110 @@ const MANAGERS = {
 };
 function packageManagerFor(kind) {
     return kind ? MANAGERS[kind] : undefined;
+}
+
+const SOURCES = {
+    download: 'downloaded from AMD',
+    cache: 'restored from the Actions cache',
+    reused: 'already installed on the runner'
+};
+function formatDuration(ms) {
+    const seconds = Math.round(ms / 1000);
+    if (seconds < 60)
+        return `${seconds} s`;
+    return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+/** "Packages: a b" -> ["Packages", "a b"]. */
+function planRow(line) {
+    const colon = line.indexOf(':');
+    if (colon < 0)
+        return ['', line.trim()];
+    return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
+}
+/**
+ * A table cell: backslashes, then pipes escaped, newlines flattened.
+ * Backslashes first, or `a\|b` would become `a\\|b`, whose pipe ends the
+ * cell. A doubled backslash renders as one, so Windows paths still show
+ * as written.
+ */
+function cell(text) {
+    return text
+        .replace(/\\/g, '\\\\')
+        .replace(/\|/g, '\\|')
+        .replace(/\r?\n/g, ' ');
+}
+function code(text) {
+    return `<code>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
+}
+/** The job summary as markdown: a heading, one table, and the error. */
+function renderSummary(data) {
+    const ok = data.error === undefined;
+    const rows = data.plan.map(planRow);
+    if (data.result) {
+        rows.push(['Installed in', code(data.result.root)]);
+        rows.push([
+            'Cache hit',
+            `${data.result.source !== 'download'} (${SOURCES[data.result.source]})`
+        ]);
+        rows.push([
+            'Disk used',
+            data.result.diskUsed === undefined
+                ? 'unknown'
+                : formatBytes(data.result.diskUsed)
+        ]);
+    }
+    rows.push(['Duration', formatDuration(data.durationMs)]);
+    if (data.logFile)
+        rows.push(['Install log', code(data.logFile)]);
+    const lines = [
+        ok
+            ? `### ✅ ROCm ${data.version} installed`
+            : `### ❌ ROCm ${data.version} install failed`,
+        '',
+        '| | |',
+        '|---|---|',
+        ...rows.map(([label, value]) => `| ${cell(label)} | ${cell(value)} |`)
+    ];
+    if (!ok) {
+        lines.push('', '<details><summary>Error</summary>', '', '```', (data.error ?? '').replace(/```/g, "'''"), '```', '', '</details>');
+    }
+    return `${lines.join('\n')}\n`;
+}
+/**
+ * Bytes in the files under `dir`, without following symlinks (ROCm has
+ * many, some pointing outside the prefix). Undefined if it cannot be read.
+ */
+function prefixSize(dir) {
+    try {
+        let total = 0;
+        const pending = [dir];
+        for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+            for (const entry of fs$1.readdirSync(next, { withFileTypes: true })) {
+                const full = path$2.join(next, entry.name);
+                if (entry.isDirectory())
+                    pending.push(full);
+                else if (entry.isFile())
+                    total += fs$1.lstatSync(full).size;
+            }
+        }
+        return total;
+    }
+    catch {
+        return undefined;
+    }
+}
+/**
+ * Append the summary to the job summary. Only a warning if that fails, e.g.
+ * when GITHUB_STEP_SUMMARY is not set outside Actions.
+ */
+async function writeSummary(data) {
+    try {
+        await summary.addRaw(renderSummary(data)).write();
+    }
+    catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        warning(`Could not write the job summary: ${reason}`);
+    }
 }
 
 const FAMILIES = [
@@ -86441,8 +87218,13 @@ function parseOsRelease(text) {
     };
 }
 function findFamily(release) {
-    return (FAMILIES.find((f) => f.ids.includes(release.id)) ??
-        FAMILIES.find((f) => f.like && release.idLike.includes(f.like)));
+    const byId = FAMILIES.find((f) => f.ids.includes(release.id));
+    if (byId)
+        return { family: byId, by: `ID=${release.id}` };
+    const byLike = FAMILIES.find((f) => f.like && release.idLike.includes(f.like));
+    if (byLike)
+        return { family: byLike, by: `ID_LIKE contains ${byLike.like}` };
+    return undefined;
 }
 function supportedList() {
     return FAMILIES.map((f) => {
@@ -86453,18 +87235,26 @@ function supportedList() {
 }
 /** Map os-release data to the AMD repo directory and its package manager. */
 function resolveDistro(release) {
-    const family = findFamily(release);
+    debug$4(`os-release: ID=${release.id} ID_LIKE=${release.idLike.join(' ')} ` +
+        `VERSION_ID=${release.versionId}`);
+    const match = findFamily(release);
+    const family = match?.family;
     const version = family?.match === 'major'
         ? (release.versionId.split('.')[0] ?? '')
         : release.versionId;
     if (!family || !family.versions.includes(version)) {
+        debug$4(match
+            ? `Matched the ${match.family.repo} family (${match.by}), but AMD ` +
+                `has no repo for version ${version || '(none)'}: ` +
+                `${match.family.versions.join(', ')}`
+            : 'No AMD package repo family matches ID or ID_LIKE');
         const name = `${release.id} ${release.versionId}`.trim() || 'unknown';
         throw new Error(`Unsupported distribution "${name}". Supported: ${supportedList()}.`);
     }
-    return {
-        distro: `${family.repo}${version.replace('.', '')}`,
-        packageManager: family.packageManager
-    };
+    const distro = `${family.repo}${version.replace('.', '')}`;
+    debug$4(`Matched the ${family.repo} family (${match.by}), version ${version}: ` +
+        `AMD repo ${distro}, ${family.packageManager}`);
+    return { distro, packageManager: family.packageManager };
 }
 function osFromNodePlatform(nodePlatform) {
     if (nodePlatform === 'linux')
@@ -86482,6 +87272,7 @@ function detectPlatform(nodePlatform, arch, readOsRelease) {
     }
     catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
+        debug$4('No AMD package repo for this distro: the tarball flow applies');
         return { os, arch, distro: '', noPackageRepo: reason };
     }
 }
@@ -86502,6 +87293,9 @@ function readRawInputs() {
 function makePlan(raw, detect) {
     const inputs = parseInputs(raw);
     const scheme = selectScheme(parseVersion(inputs.version));
+    debug$4(scheme === 'multiarch'
+        ? `ROCm ${inputs.version} is 10.x or newer: multi-arch packages or tarball`
+        : `ROCm ${inputs.version} is 7.2.x or older: AMD's legacy Ubuntu repos`);
     const platform = detect();
     // AMD publishes Linux ROCm for x86_64 only: amd64-only apt repos, x86_64/
     // RPM repos, x86-64 tarballs (docs/RESEARCH.md). Check before the distro,
@@ -86533,44 +87327,114 @@ function makePlan(raw, detect) {
     }
     return { inputs, platform, scheme };
 }
-/** Export the environment and outputs for a finished install. */
-function finish(result, os, plan) {
-    applyEnv(buildEnv(result.root, os), os, plan.inputs.version, result.cacheHit);
+/**
+ * Open the install log and set the `log-file` output right away, so a
+ * failed install still points to it. Starts with the plan, the same lines
+ * a failure message shows.
+ */
+function openLog(plan) {
+    const log = new InstallLog().open(logPath(plan.inputs.logFileSuffix));
+    if (log.path)
+        setOutput('log-file', log.path);
+    log.section('Plan');
+    for (const line of describePlan(plan))
+        log.line(line);
+    return log;
+}
+/** What the install printed since the plan, for the failure message. */
+async function diagnose(log, planLines, marks) {
+    return {
+        logTail: log.linesSince(planLines, LOG_TAIL_LINES),
+        logFile: log.path,
+        systemLogs: await systemLogTails(marks)
+    };
+}
+/** Run the install flow for `plan`. */
+async function install(plan, log) {
+    const { inputs, platform, scheme } = plan;
+    const cache = cacheFor(inputs);
+    debug(cache.enabled
+        ? 'Actions cache: enabled'
+        : `Actions cache: off (${inputs.useCache ? 'not available on this runner' : 'use-cache: false'})`, log);
+    if (platform.os === 'linux' && platform.noPackageRepo) {
+        debug('Flow: Linux tarball (no AMD package repo for this distro)', log);
+        warning(`${platform.noPackageRepo} Installing the ROCm tarball instead.`);
+        return {
+            result: await installLinuxTarball(inputs, undefined, cache, log),
+            os: 'linux'
+        };
+    }
+    if (platform.os === 'linux' && scheme === 'multiarch') {
+        const pm = packageManagerFor(platform.packageManager);
+        if (!pm)
+            throw new Error('No package manager for this distro.'); // makePlan checked
+        debug(`Flow: multi-arch packages from ${platform.distro} via ${pm.kind}`, log);
+        return {
+            result: await installMultiArch(inputs, platform.distro, pm, cache, log),
+            os: 'linux'
+        };
+    }
+    if (platform.os === 'linux' && scheme === 'legacy') {
+        debug(`Flow: legacy amdgpu-install packages for ${platform.distro}`, log);
+        return {
+            result: await installLegacy(inputs, platform.distro, cache, log),
+            os: 'linux'
+        };
+    }
+    if (platform.os === 'windows') {
+        if (scheme !== 'multiarch') {
+            throw new Error(`ROCm ${inputs.version} is not available on Windows through ` +
+                `this action. Windows supports ROCm 10.x only.`);
+        }
+        debug('Flow: Windows tarball', log);
+        return {
+            result: await installWindows(inputs, undefined, cache, log),
+            os: 'windows'
+        };
+    }
+    throw new Error(`No install flow for ${platform.os} / ${scheme}.`);
 }
 async function run() {
+    const started = Date.now();
     let plan;
+    let log;
+    let planLines = 0;
+    let marks = [];
     try {
         plan = makePlan(readRawInputs(), () => detectPlatform(process.platform, os$1.arch(), () => fs$1.readFileSync('/etc/os-release', 'utf8')));
+        log = openLog(plan);
+        planLines = log.lineCount;
+        marks = markSystemLogs(plan.platform);
         info(`Plan: ROCm ${plan.inputs.version} on ${plan.platform.os} ` +
             `(${plan.scheme}, gfx: ${plan.inputs.gfx.join(',') || 'all'})`);
-        if (plan.platform.os === 'linux' && plan.platform.noPackageRepo) {
-            warning(`${plan.platform.noPackageRepo} Installing the ROCm tarball instead.`);
-            finish(await installLinuxTarball(plan.inputs), 'linux', plan);
-            return;
-        }
-        if (plan.platform.os === 'linux' && plan.scheme === 'multiarch') {
-            const pm = packageManagerFor(plan.platform.packageManager);
-            if (!pm)
-                throw new Error('No package manager for this distro.'); // makePlan checked
-            finish(await installMultiArch(plan.inputs, plan.platform.distro, pm), 'linux', plan);
-            return;
-        }
-        if (plan.platform.os === 'linux' && plan.scheme === 'legacy') {
-            finish(await installLegacy(plan.inputs, plan.platform.distro), 'linux', plan);
-            return;
-        }
-        if (plan.platform.os === 'windows') {
-            if (plan.scheme !== 'multiarch') {
-                throw new Error(`ROCm ${plan.inputs.version} is not available on Windows through ` +
-                    `this action. Windows supports ROCm 10.x only.`);
-            }
-            finish(await installWindows(plan.inputs), 'windows', plan);
-            return;
-        }
-        throw new Error(`No install flow for ${plan.platform.os} / ${plan.scheme}.`);
+        const { result, os: target } = await install(plan, log);
+        applyEnv(buildEnv(result.root, target), target, plan.inputs.version, isCacheHit(result.source));
+        await writeSummary({
+            version: plan.inputs.version,
+            plan: describePlan(plan),
+            result: { ...result, diskUsed: prefixSize(result.root) },
+            durationMs: Date.now() - started,
+            logFile: log.path
+        });
     }
     catch (error) {
-        setFailed(failureMessage(error, plan));
+        const diagnostics = log ? await diagnose(log, planLines, marks) : undefined;
+        const message = failureMessage(error, plan, diagnostics);
+        log?.section('Failed');
+        log?.line(message);
+        setFailed(message);
+        if (plan) {
+            await writeSummary({
+                version: plan.inputs.version,
+                plan: describePlan(plan),
+                durationMs: Date.now() - started,
+                logFile: log?.path,
+                error: message
+            });
+        }
+    }
+    finally {
+        log?.close();
     }
 }
 

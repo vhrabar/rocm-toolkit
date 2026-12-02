@@ -10,6 +10,44 @@ exported variable is a breaking change.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-02
+
+### Added
+
+- **Install log and `log-file` output:** everything the step runs, with the
+  full output of apt, dnf, zypper, the downloads and `tar`, is written to
+  `$RUNNER_TEMP/setup-rocm-<log-file-suffix>`; `log-file` gives its path, also
+  when the install fails ([#25]).
+- **Failure diagnostics:** a failed install's error names the command that
+  failed and adds the install context, the last 60 lines of the install log
+  and, on apt and dnf, what `/var/log/apt/term.log` or `/var/log/dnf.log`
+  (`dnf5.log`) gained during the step. A failing `tar` adds its last error
+  line ([#25]).
+- **Job summary:** every run writes one: version, flow, platform, packages or
+  tarball, install location, cache hit or reuse, disk used, duration and the
+  log path, or the error on failure ([#25]).
+- **Debug logging:** with step debug logging on, the step explains its
+  decisions: `/etc/os-release` fields and the family they matched, version
+  scheme, flow, tarball family, cache use, and why an existing install was
+  not reused ([#25]).
+
+### Changed
+
+- **`log-file-suffix`** now names the install log. It was accepted but had
+  no effect ([#25]).
+- **Shorter step log:** the step log shows each command, not its output,
+  which goes to the install log. With step debug logging on, the output is
+  shown as before ([#25]).
+- **Failed commands are named:** a failing privileged command reports e.g.
+  `apt-get install ... failed with exit code 100` instead of
+  `The process '/usr/bin/sudo' failed with exit code 100` ([#25]).
+
+### Fixed
+
+- **Partial tarball after a failed download:** when the download or `tar`
+  failed early, the partial copy kept for the cache could be left in
+  `RUNNER_TEMP`; it is now removed after the file is closed ([#25]).
+
 ## [1.2.0] - 2026-11-28
 
 ### Added
@@ -98,7 +136,8 @@ First release.
   (compile and link only; hosted runners have no GPU). A `Check dist` workflow
   keeps the committed `dist/` bundle current.
 
-[Unreleased]: https://github.com/vhrabar/rocm-toolkit/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/vhrabar/rocm-toolkit/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/vhrabar/rocm-toolkit/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/vhrabar/rocm-toolkit/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/vhrabar/rocm-toolkit/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/vhrabar/rocm-toolkit/releases/tag/v1.0.0
@@ -108,3 +147,4 @@ First release.
 [#19]: https://github.com/vhrabar/rocm-toolkit/issues/19
 [#22]: https://github.com/vhrabar/rocm-toolkit/issues/22
 [#24]: https://github.com/vhrabar/rocm-toolkit/issues/24
+[#25]: https://github.com/vhrabar/rocm-toolkit/issues/25

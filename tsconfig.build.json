@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "noEmit": false,
+    "allowImportingTsExtensions": false,
     "declaration": false,
     "types": ["node"]
   },

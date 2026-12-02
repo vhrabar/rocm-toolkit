@@ -2,13 +2,20 @@ import { jest } from '@jest/globals'
 import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = {
+  debug: jest.fn(),
+  isDebug: jest.fn(() => false),
   startGroup: jest.fn(),
   endGroup: jest.fn(),
   info: jest.fn(),
   warning: jest.fn()
 }
+interface ExecOptions {
+  listeners?: { stdout?: (data: Buffer) => void }
+}
 const execMock = {
-  exec: jest.fn<(cmd: string, args?: string[]) => Promise<number>>(),
+  exec: jest.fn<
+    (cmd: string, args?: string[], opts?: ExecOptions) => Promise<number>
+  >(),
   getExecOutput:
     jest.fn<
       (
@@ -40,6 +47,7 @@ jest.unstable_mockModule('@actions/tool-cache', () => tc)
 jest.unstable_mockModule('node:fs', () => ({ ...fsMock, default: fsMock }))
 
 const { installMultiArch } = await import('../../src/linux/index.js')
+const { InstallLog } = await import('../../src/log.js')
 const { apt, buildSources, isInstalled, keepDebsIn, upstreamVersion } =
   await import('../../src/linux/apt.js')
 const { downloadDir } = await import('../../src/linux/downloads.js')
@@ -221,7 +229,7 @@ describe('installMultiArch', () => {
 
   it('configures apt, installs packages and returns the prefix', async () => {
     const result = await installMultiArch(inputs, 'ubuntu2404', apt)
-    expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: false })
+    expect(result).toEqual({ root: '/opt/rocm/core-10.1', source: 'download' })
     const calls = execMock.exec.mock.calls.map(([cmd, args]) => [
       cmd,
       ...(args ?? [])
@@ -333,7 +341,10 @@ describe('installMultiArch', () => {
     it('on a miss, restores, installs, then saves the .debs', async () => {
       const cache = fakeCache()
       const result = await installMultiArch(inputs, 'ubuntu2404', apt, cache)
-      expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: false })
+      expect(result).toEqual({
+        root: '/opt/rocm/core-10.1',
+        source: 'download'
+      })
       expect(cache.restore).toHaveBeenCalledWith(paths, key)
       expect(cache.save).toHaveBeenCalledWith(paths, key)
 
@@ -349,7 +360,7 @@ describe('installMultiArch', () => {
     it('on a hit, still installs, from the restored .debs, and does not save', async () => {
       const cache = fakeCache({ hit: true })
       const result = await installMultiArch(inputs, 'ubuntu2404', apt, cache)
-      expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: true })
+      expect(result).toEqual({ root: '/opt/rocm/core-10.1', source: 'cache' })
       expect(execOrder(isInstall)).toHaveLength(1)
       expect(cache.save).not.toHaveBeenCalled()
     })
@@ -484,7 +495,7 @@ describe('installMultiArch', () => {
         return 0
       })
       const result = await installMultiArch(inputs, 'ubuntu2404', apt)
-      expect(result.cacheHit).toBe(false)
+      expect(result.source).toBe('download')
       expect(core.warning).toHaveBeenCalledWith(
         expect.stringContaining('chown failed')
       )
@@ -510,7 +521,7 @@ describe('installMultiArch', () => {
     it('reuses it without touching apt, the key or the repo', async () => {
       await expect(
         installMultiArch(inputs, 'ubuntu2404', apt)
-      ).resolves.toEqual({ root: '/opt/rocm/core-10.1', cacheHit: true })
+      ).resolves.toEqual({ root: '/opt/rocm/core-10.1', source: 'reused' })
       expect(execMock.exec).not.toHaveBeenCalled()
       expect(tc.downloadTool).not.toHaveBeenCalled()
       expect(fsMock.writeFileSync).not.toHaveBeenCalled()
@@ -519,15 +530,25 @@ describe('installMultiArch', () => {
     it('ignores the epoch in the installed version', async () => {
       installed['amdrocm-core-dev10.1-gfx1200'] = '1:10.1.0-3'
       const result = await installMultiArch(inputs, 'ubuntu2404', apt)
-      expect(result.cacheHit).toBe(true)
+      expect(result.source).toBe('reused')
     })
 
     it('installs when the installed patch version differs', async () => {
       // Same package name (MAJOR.MINOR only), different release.
       installed['amdrocm-core-dev10.1-gfx1200'] = '10.1.1-1'
       const result = await installMultiArch(inputs, 'ubuntu2404', apt)
-      expect(result.cacheHit).toBe(false)
+      expect(result.source).toBe('download')
       expect(execMock.exec).toHaveBeenCalled()
+    })
+
+    it('logs why it does not reuse an install', async () => {
+      installed['amdrocm-core-dev10.1-gfx1200'] = '10.1.1-1'
+      const log = new InstallLog()
+      await installMultiArch(inputs, 'ubuntu2404', apt, fakeCache(), log)
+      const reason =
+        'Not reusing: amdrocm-core-dev10.1-gfx1200 is at 10.1.1, need 10.1.0'
+      expect(core.debug).toHaveBeenCalledWith(reason)
+      expect(log.tail()).toContain(`[debug] ${reason}`)
     })
 
     it('installs when a requested package is missing', async () => {
@@ -536,10 +557,11 @@ describe('installMultiArch', () => {
         'ubuntu2404',
         apt
       )
-      expect(result.cacheHit).toBe(false)
+      expect(result.source).toBe('download')
       expect(execMock.exec).toHaveBeenCalledWith(
         'sudo',
-        expect.arrayContaining(['amdrocm-core-dev10.1-gfx1100'])
+        expect.arrayContaining(['amdrocm-core-dev10.1-gfx1100']),
+        expect.anything()
       )
     })
 
@@ -559,5 +581,47 @@ describe('installMultiArch', () => {
     await expect(installMultiArch(inputs, 'ubuntu2404', apt)).rejects.toThrow(
       /sudo failed/
     )
+  })
+
+  it('writes groups, commands, output and the key check to the log', async () => {
+    execMock.exec.mockImplementation(async (_cmd, args = [], opts) => {
+      opts?.listeners?.stdout?.(Buffer.from(`output of ${args.at(-1)}\n`))
+      return 0
+    })
+    const log = new InstallLog(1000)
+    await installMultiArch(inputs, 'ubuntu2404', apt, fakeCache(), log)
+    const lines = log.tail()
+
+    const at = (pattern: RegExp): number => {
+      const i = lines.findIndex((l) => pattern.test(l))
+      expect(i).toBeGreaterThanOrEqual(0)
+      return i
+    }
+    const repo = at(/^==== Configure the AMD ROCm apt repository \(/)
+    const key = at(/^Key fingerprints: D0F004A0.* expected D0F004A0/)
+    const install = at(/^==== Install amdrocm-core-dev10\.1-gfx1200 \(/)
+    const command = at(
+      /^\[command\]sudo env DEBIAN_FRONTEND=noninteractive apt-get .*install .*amdrocm-core-dev10\.1-gfx1200$/
+    )
+    expect(lines[command + 1]).toBe('output of amdrocm-core-dev10.1-gfx1200')
+    expect(repo).toBeLessThan(key)
+    expect(key).toBeLessThan(install)
+    expect(install).toBeLessThan(command)
+    // The step log shows the command, not its output.
+    expect(core.info).toHaveBeenCalledWith(lines[command])
+    expect(core.info).not.toHaveBeenCalledWith(lines[command + 1])
+  })
+
+  it('names the apt-get command, not sudo, when it fails', async () => {
+    execMock.exec.mockImplementation(async (_cmd, args = []) =>
+      args.includes('install') && args.includes('-y') ? 100 : 0
+    )
+    const log = new InstallLog()
+    await expect(
+      installMultiArch(inputs, 'ubuntu2404', apt, fakeCache(), log)
+    ).rejects.toThrow(
+      /^apt-get .*install -y --no-install-recommends amdrocm-core-dev10\.1-gfx1200 failed with exit code 100$/
+    )
+    expect(log.tail()).toContain('[exit code 100]')
   })
 })

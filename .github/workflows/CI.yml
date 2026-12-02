@@ -66,15 +66,22 @@ jobs:
           use-cache: 'false'
           version: ${{ needs.check.outputs[matrix.release || 'latest'] }}
           gfx: gfx1200
+          log-file-suffix: ${{ matrix.os }}-${{ matrix.release || 'latest' }}.txt
       - name: Disk after
         run: df -h /
       - name: Check outputs and environment
         env:
           VERSION: ${{ steps.rocm.outputs.version }}
           REQUESTED: ${{ needs.check.outputs[matrix.release || 'latest'] }}
+          LOG_FILE: ${{ steps.rocm.outputs.log-file }}
+          SUFFIX: ${{ matrix.os }}-${{ matrix.release || 'latest' }}.txt
         run: |
           echo "ROCM_PATH=$ROCM_PATH HIP_PATH=$HIP_PATH version=$VERSION"
           test "$VERSION" = "$REQUESTED"
+          test "$LOG_FILE" = "$RUNNER_TEMP/setup-rocm-$SUFFIX"
+          test -s "$LOG_FILE"
+          grep -q '^==== Plan' "$LOG_FILE"
+          grep -q '^\[command\]' "$LOG_FILE"
           test "${{ steps.rocm.outputs.cache-hit }}" = false
           # 10.x: /opt/rocm/core-MAJOR.MINOR; legacy: /opt/rocm-X.Y.Z
           case "$VERSION" in
@@ -132,9 +139,12 @@ jobs:
         env:
           VERSION: ${{ steps.rocm.outputs.version }}
           REQUESTED: ${{ needs.check.outputs.legacy }}
+          LOG_FILE: ${{ steps.rocm.outputs.log-file }}
         run: |
           echo "ROCM_PATH=$ROCM_PATH HIP_PATH=$HIP_PATH version=$VERSION"
           test "$VERSION" = "$REQUESTED"
+          test "$LOG_FILE" = "$RUNNER_TEMP/setup-rocm-log.txt"
+          grep -q '^==== Plan' "$LOG_FILE"
           test "${{ steps.rocm.outputs.cache-hit }}" = false
           # 10.x: /opt/rocm/core-MAJOR.MINOR; legacy: /opt/rocm-X.Y.Z
           case "$VERSION" in
@@ -225,9 +235,12 @@ jobs:
         env:
           VERSION: ${{ steps.rocm.outputs.version }}
           REQUESTED: ${{ needs.check.outputs[matrix.release || 'latest'] }}
+          LOG_FILE: ${{ steps.rocm.outputs.log-file }}
         run: |
           echo "ROCM_PATH=$ROCM_PATH HIP_PATH=$HIP_PATH version=$VERSION"
           test "$VERSION" = "$REQUESTED"
+          test "$LOG_FILE" = "$RUNNER_TEMP/setup-rocm-log.txt"
+          grep -q '^==== Plan' "$LOG_FILE"
           test "${{ steps.rocm.outputs.cache-hit }}" = false
           # 10.x: /opt/rocm/core-MAJOR.MINOR; legacy: /opt/rocm-X.Y.Z
           case "$VERSION" in
@@ -282,8 +295,12 @@ jobs:
       - name: Check outputs and environment
         env:
           VERSION: ${{ steps.rocm.outputs.version }}
+          LOG_FILE: ${{ steps.rocm.outputs.log-file }}
         run: |
           if ($env:VERSION -ne '${{ needs.check.outputs.latest }}') { throw "version output is $env:VERSION" }
+          if ($env:LOG_FILE -ne (Join-Path $env:RUNNER_TEMP 'setup-rocm-log.txt')) { throw "log-file is $env:LOG_FILE" }
+          if (-not (Select-String -Path $env:LOG_FILE -Pattern '^==== Plan' -Quiet)) { throw 'install log has no plan' }
+          if (-not (Select-String -Path $env:LOG_FILE -Pattern '^GET https://' -Quiet)) { throw 'install log has no download' }
           if ('${{ steps.rocm.outputs.cache-hit }}' -ne 'false') { throw 'cache-hit is not false with use-cache: false' }
           $mm = ($env:VERSION -split '\.')[0..1] -join '.'
           "ROCM_PATH=$env:ROCM_PATH"
@@ -345,9 +362,11 @@ jobs:
       - name: Check cache-hit
         env:
           CACHE_HIT: ${{ steps.rocm.outputs.cache-hit }}
+          LOG_FILE: ${{ steps.rocm.outputs.log-file }}
         run: |
           echo "$RUN run: cache-hit=$CACHE_HIT"
           command -v hipcc
+          grep -q '^==== Plan' "$LOG_FILE"
           if [ "$CACHE_HIT" != "$EXPECTED_HIT" ]; then
             echo "::error::Expected cache-hit=$EXPECTED_HIT on the $RUN run, got '$CACHE_HIT'."
             exit 1
@@ -396,6 +415,54 @@ jobs:
             echo "Deleting $key"
             gh cache delete "$id"
           done
+
+  diagnose-failure:
+    name: Explains a failed install
+    needs: check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Make apt refuse every ROCm package
+        run: |
+          printf 'Package: amdrocm*\nPin: release *\nPin-Priority: -1\n' |
+            sudo tee /etc/apt/preferences.d/no-amdrocm
+      - name: Run the action and expect a self-explaining failure
+        env:
+          VERSION: ${{ needs.check.outputs.latest }}
+        run: |
+          LOG_FILE="$RUNNER_TEMP/setup-rocm-diagnose.txt"
+          code=0
+          out=$(env INPUT_VERSION="$VERSION" INPUT_GFX=gfx1200 \
+            'INPUT_LOG-FILE-SUFFIX=diagnose.txt' node dist/index.js 2>&1) || code=$?
+          message=$(sed -e 's/%0D//g' -e 's/%0A/\n/g' -e 's/%25/%/g' \
+            -e 's/^::/» ::/' <<<"$out")
+          echo "$message"
+          failed=0
+          expect() {
+            if ! grep -qF -- "$2" <<<"$1"; then
+              echo "::error::Expected the $3 to contain: $2"; failed=1
+            fi
+          }
+          if [ "$code" -eq 0 ]; then
+            echo "::error::The install succeeded despite the apt pin."; exit 1
+          fi
+          expect "$message" 'failed with exit code 100' 'failure message'
+          expect "$message" 'Install context:' 'failure message'
+          expect "$message" "of the install log (full log: $LOG_FILE, output log-file):" 'failure message'
+          expect "$message" 'has no installation candidate' 'failure message'
+          log=$(cat "$LOG_FILE")
+          expect "$log" '==== Plan' 'install log'
+          expect "$log" '[command]sudo env DEBIAN_FRONTEND=noninteractive apt-get' 'install log'
+          expect "$log" '==== Failed' 'install log'
+          expect "$(cat "$GITHUB_STEP_SUMMARY")" "ROCm $VERSION install failed" 'job summary'
+          exit "$failed"
+      - name: Upload the install log
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: diagnose-failure-log
+          path: ${{ runner.temp }}/setup-rocm-diagnose.txt
+          if-no-files-found: error
 
   reject-bad-input:
     name: Rejects ${{ matrix.name }}

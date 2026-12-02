@@ -34,7 +34,9 @@ inputs:
     required: false
     default: 'false'
   log-file-suffix:
-    description: Suffix of the Windows installer log file name.
+    description: >-
+      Suffix of the install log file name. The log is written to
+      $RUNNER_TEMP/setup-rocm-<suffix> and its path is the `log-file` output.
     required: false
     default: log.txt
 
@@ -43,6 +45,12 @@ outputs:
     description: Absolute path of the ROCm installation root.
   version:
     description: The ROCm version that was installed.
+  log-file:
+    description: >-
+      Absolute path of the install log: every command the step ran, with the
+      package manager and download output. Set on failure too, so it can be
+      uploaded with actions/upload-artifact and `if: failure()`. Empty if the
+      file could not be written.
   cache-hit:
     description: >-
       'true' if ROCm came from the Actions cache or from an install already

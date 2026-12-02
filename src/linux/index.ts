@@ -6,6 +6,7 @@ import {
   type InstallResult
 } from '../cache.js'
 import type { Inputs } from '../inputs.js'
+import { debug, startGroup, type InstallLog } from '../log.js'
 import { withDownloadDir } from './downloads.js'
 import { fetchCheckedKey } from './key.js'
 import { packageNames } from './packages.js'
@@ -21,14 +22,28 @@ export async function isAlreadyInstalled(
   pm: PackageManager,
   packages: readonly string[],
   version: string,
-  prefix: string
+  prefix: string,
+  log?: InstallLog
 ): Promise<boolean> {
-  if (!hasHipcc(prefix)) return false
+  if (!hasHipcc(prefix)) {
+    debug(`Not reusing: no hipcc in ${prefix}`, log)
+    return false
+  }
   for (const pkg of packages) {
-    if (!(await pm.installedVersions(pkg)).includes(version)) return false
+    const installed = await pm.installedVersions(pkg)
+    if (!installed.includes(version)) {
+      debug(
+        `Not reusing: ${pkg} is ${installed.length > 0 ? `at ${installed.join(', ')}` : 'not installed'}, need ${version}`,
+        log
+      )
+      return false
+    }
   }
   for (const pkg of pm.hostPackages) {
-    if ((await pm.installedVersions(pkg)).length === 0) return false
+    if ((await pm.installedVersions(pkg)).length === 0) {
+      debug(`Not reusing: host package ${pkg} is not installed`, log)
+      return false
+    }
   }
   return true
 }
@@ -41,7 +56,8 @@ export async function installMultiArch(
   inputs: Inputs,
   distro: string,
   pm: PackageManager,
-  cache: Cache = cacheFor(inputs)
+  cache: Cache = cacheFor(inputs),
+  log?: InstallLog
 ): Promise<InstallResult> {
   const packages = packageNames(
     inputs.version,
@@ -50,32 +66,33 @@ export async function installMultiArch(
     pm.kind
   )
   const prefix = installPrefix(inputs.version)
-  if (await isAlreadyInstalled(pm, packages, inputs.version, prefix)) {
+  if (await isAlreadyInstalled(pm, packages, inputs.version, prefix, log)) {
     core.info(
       `ROCm ${inputs.version} is already installed in ${prefix} ` +
         `(${packages.join(' ')}); nothing to do.`
     )
-    return { root: prefix, cacheHit: true }
+    return { root: prefix, source: 'reused' }
   }
 
-  core.startGroup(`Configure the AMD ROCm ${pm.kind} repository`)
-  await pm.ensurePrereqs()
-  await pm.addRepo(distro, await fetchCheckedKey())
+  startGroup(`Configure the AMD ROCm ${pm.kind} repository`, log)
+  await pm.ensurePrereqs(log)
+  await pm.addRepo(distro, await fetchCheckedKey(log), log)
   core.endGroup()
 
-  core.startGroup(`Install ${packages.join(' ')}`)
-  const cacheHit = await withDownloadDir(
+  startGroup(`Install ${packages.join(' ')}`, log)
+  const hit = await withDownloadDir(
     async (downloadDir) => {
-      await pm.install(packages, { downloadDir })
+      await pm.install(packages, { downloadDir, log })
       requireHipcc(prefix)
     },
     {
       cache,
       flow: pm.kind,
       key: packageKey(distro, pm.kind, inputs.version, packages)
-    }
+    },
+    log
   )
   core.endGroup()
 
-  return { root: prefix, cacheHit }
+  return { root: prefix, source: hit ? 'cache' : 'download' }
 }

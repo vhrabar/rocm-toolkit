@@ -8,6 +8,7 @@ import {
   type InstallResult
 } from '../cache.js'
 import type { Inputs } from '../inputs.js'
+import { debug, type InstallLog } from '../log.js'
 import {
   TARBALL_BASE,
   httpGet,
@@ -57,7 +58,7 @@ export function tarballPrefix(
 /** The system tar, not whatever is first on PATH. */
 export const linuxFetcher: Fetcher = {
   get: httpGet,
-  spawnTar: (args) => spawnTar('/usr/bin/tar', args)
+  spawnTar: (args, log) => spawnTar('/usr/bin/tar', args, log)
 }
 
 /**
@@ -86,9 +87,14 @@ export async function hostToolWarnings(): Promise<string[]> {
 export async function installLinuxTarball(
   inputs: Inputs,
   fetcher: Fetcher = linuxFetcher,
-  cache: Cache = cacheFor(inputs)
+  cache: Cache = cacheFor(inputs),
+  log?: InstallLog
 ): Promise<InstallResult> {
   const family = linuxFamily(inputs.gfx)
+  debug(
+    `Tarball family for gfx ${inputs.gfx.join(',') || 'all'}: ${family}`,
+    log
+  )
   const prefix = tarballPrefix(
     inputs.version,
     process.getuid?.() === 0,
@@ -101,9 +107,12 @@ export async function installLinuxTarball(
         'whole.'
     )
   }
-  for (const warning of await hostToolWarnings()) core.warning(warning)
+  for (const warning of await hostToolWarnings()) {
+    core.warning(warning)
+    log?.line(`Warning: ${warning}`)
+  }
 
-  const cacheHit = await installTarball(
+  const source = await installTarball(
     {
       url: linuxTarballUrl(inputs.version, family),
       prefix,
@@ -113,7 +122,8 @@ export async function installLinuxTarball(
       join: path.posix.join
     },
     fetcher,
-    cache
+    cache,
+    log
   )
-  return { root: prefix, cacheHit }
+  return { root: prefix, source }
 }

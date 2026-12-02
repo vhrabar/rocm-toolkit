@@ -4,6 +4,8 @@ import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 import { fakeFetcher } from '../helpers/fake-fetcher.js'
 
 const core = {
+  debug: jest.fn(),
+  isDebug: jest.fn(() => false),
   startGroup: jest.fn(),
   endGroup: jest.fn(),
   info: jest.fn(),
@@ -38,6 +40,7 @@ jest.unstable_mockModule('../../src/tarball/download.js', () => ({
 
 const { archivePath, installTarball } =
   await import('../../src/tarball/install.js')
+const { InstallLog } = await import('../../src/log.js')
 
 // The Windows tests cover the same logic with path.win32; this pins POSIX.
 const PREFIX = '/opt/rocm/core-10.1'
@@ -91,14 +94,51 @@ describe('archivePath', () => {
 })
 
 describe('installTarball', () => {
-  it('downloads into the prefix and writes the marker next to it', async () => {
+  it('passes the log to the download, under its own section', async () => {
     extractionCreatesHipcc()
     const { fetcher } = fakeFetcher({})
-    await expect(installTarball(target, fetcher)).resolves.toBe(false)
+    const log = new InstallLog()
+    await installTarball(target, fetcher, undefined, log)
     expect(downloadAndExtract).toHaveBeenCalledWith(
       target.url,
       PREFIX,
       fetcher,
+      undefined,
+      log
+    )
+    expect(core.startGroup).toHaveBeenCalledWith(
+      `Download and extract ${target.url}`
+    )
+    expect(log.tail()).toEqual([
+      `[debug] Not reusing: ${PREFIX}/bin/hipcc does not exist`,
+      expect.stringMatching(
+        /^==== Download and extract https:\/\/example\.test\/.*\.tar\.gz \(/
+      )
+    ])
+  })
+
+  it('logs a reused install', async () => {
+    fsMock.existsSync.mockReturnValue(true)
+    fsMock.readFileSync.mockReturnValue('gfx120X-all 10.1.0\n')
+    const log = new InstallLog()
+    const { fetcher } = fakeFetcher({})
+    await expect(installTarball(target, fetcher, undefined, log)).resolves.toBe(
+      'reused'
+    )
+    expect(log.tail()).toEqual([
+      `ROCm gfx120X-all 10.1.0 is already installed in ${PREFIX}`
+    ])
+  })
+
+  it('downloads into the prefix and writes the marker next to it', async () => {
+    extractionCreatesHipcc()
+    const { fetcher } = fakeFetcher({})
+    await expect(installTarball(target, fetcher)).resolves.toBe('download')
+    expect(downloadAndExtract).toHaveBeenCalledWith(
+      target.url,
+      PREFIX,
+      fetcher,
+      undefined,
       undefined
     )
     expect(fsMock.mkdirSync).toHaveBeenCalledWith(PREFIX, { recursive: true })
@@ -115,7 +155,7 @@ describe('installTarball', () => {
     fsMock.readFileSync.mockReturnValue('gfx120X-all 10.1.0\n')
     const cache = fakeCache({ hit: true })
     const { fetcher } = fakeFetcher({})
-    await expect(installTarball(target, fetcher, cache)).resolves.toBe(true)
+    await expect(installTarball(target, fetcher, cache)).resolves.toBe('reused')
     expect(downloadAndExtract).not.toHaveBeenCalled()
     expect(cache.restore).not.toHaveBeenCalled()
     expect(fsMock.rmSync).not.toHaveBeenCalled()
@@ -149,9 +189,16 @@ describe('installTarball', () => {
       extractionCreatesHipcc()
       const cache = fakeCache({ hit: true })
       const { fetcher } = fakeFetcher({})
-      await expect(installTarball(target, fetcher, cache)).resolves.toBe(true)
+      await expect(installTarball(target, fetcher, cache)).resolves.toBe(
+        'cache'
+      )
       expect(cache.restore).toHaveBeenCalledWith([ARCHIVE], KEY)
-      expect(extractFile).toHaveBeenCalledWith(ARCHIVE, PREFIX, fetcher)
+      expect(extractFile).toHaveBeenCalledWith(
+        ARCHIVE,
+        PREFIX,
+        fetcher,
+        undefined
+      )
       expect(downloadAndExtract).not.toHaveBeenCalled()
       expect(cache.save).not.toHaveBeenCalled()
       expect(fsMock.writeFileSync).toHaveBeenCalledWith(
@@ -165,12 +212,15 @@ describe('installTarball', () => {
       extractionCreatesHipcc()
       const cache = fakeCache()
       const { fetcher } = fakeFetcher({})
-      await expect(installTarball(target, fetcher, cache)).resolves.toBe(false)
+      await expect(installTarball(target, fetcher, cache)).resolves.toBe(
+        'download'
+      )
       expect(downloadAndExtract).toHaveBeenCalledWith(
         target.url,
         PREFIX,
         fetcher,
-        ARCHIVE
+        ARCHIVE,
+        undefined
       )
       expect(cache.save).toHaveBeenCalledWith([ARCHIVE], KEY)
       expect(fsMock.rmSync).toHaveBeenLastCalledWith(ARCHIVE, { force: true })
@@ -193,7 +243,9 @@ describe('installTarball', () => {
       downloadAndExtract.mockResolvedValue(false)
       const cache = fakeCache()
       const { fetcher } = fakeFetcher({})
-      await expect(installTarball(target, fetcher, cache)).resolves.toBe(false)
+      await expect(installTarball(target, fetcher, cache)).resolves.toBe(
+        'download'
+      )
       expect(cache.save).not.toHaveBeenCalled()
     })
 
@@ -202,7 +254,9 @@ describe('installTarball', () => {
       extractFile.mockRejectedValueOnce(new Error('tar exited with code 2'))
       const cache = fakeCache({ hit: true })
       const { fetcher } = fakeFetcher({})
-      await expect(installTarball(target, fetcher, cache)).resolves.toBe(false)
+      await expect(installTarball(target, fetcher, cache)).resolves.toBe(
+        'download'
+      )
       expect(core.warning).toHaveBeenCalledWith(
         expect.stringContaining('tar exited with code 2')
       )
@@ -210,7 +264,8 @@ describe('installTarball', () => {
         target.url,
         PREFIX,
         fetcher,
-        ARCHIVE
+        ARCHIVE,
+        undefined
       )
       expect(cache.save).toHaveBeenCalledWith([ARCHIVE], KEY)
     })
@@ -219,13 +274,16 @@ describe('installTarball', () => {
       extractionCreatesHipcc()
       const cache = { ...fakeCache({ hit: true }), enabled: false }
       const { fetcher } = fakeFetcher({})
-      await expect(installTarball(target, fetcher, cache)).resolves.toBe(false)
+      await expect(installTarball(target, fetcher, cache)).resolves.toBe(
+        'download'
+      )
       expect(cache.restore).not.toHaveBeenCalled()
       expect(cache.save).not.toHaveBeenCalled()
       expect(downloadAndExtract).toHaveBeenCalledWith(
         target.url,
         PREFIX,
         fetcher,
+        undefined,
         undefined
       )
     })

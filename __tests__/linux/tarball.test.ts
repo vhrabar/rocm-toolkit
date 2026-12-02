@@ -2,11 +2,20 @@ import { jest } from '@jest/globals'
 import { EventEmitter } from 'node:events'
 import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
-const core = { warning: jest.fn(), info: jest.fn() }
+const core = {
+  debug: jest.fn(),
+  isDebug: jest.fn(() => false),
+  warning: jest.fn(),
+  info: jest.fn()
+}
 const which = jest.fn<(tool: string, check?: boolean) => Promise<string>>()
 const installTarball =
   jest.fn<
-    (target: unknown, fetcher: unknown, cache: unknown) => Promise<boolean>
+    (
+      target: unknown,
+      fetcher: unknown,
+      cache: unknown
+    ) => Promise<'download' | 'cache' | 'reused'>
   >()
 const spawnMock = jest.fn()
 jest.unstable_mockModule('@actions/core', () => core)
@@ -101,7 +110,7 @@ describe('installLinuxTarball', () => {
 
   beforeEach(() => {
     which.mockImplementation(async (tool) => `/usr/bin/${tool}`)
-    installTarball.mockResolvedValue(false)
+    installTarball.mockResolvedValue('download')
     process.env['RUNNER_TOOL_CACHE'] = '/opt/hostedtoolcache'
   })
 
@@ -113,7 +122,7 @@ describe('installLinuxTarball', () => {
     getuid.mockReturnValue(0)
     await expect(tarball.installLinuxTarball(inputs)).resolves.toEqual({
       root: '/opt/rocm/core-10.1',
-      cacheHit: false
+      source: 'download'
     })
     expect(installTarball).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -124,7 +133,8 @@ describe('installLinuxTarball', () => {
         cacheKey: 'setup-rocm-v1-linux-gfx120X-all-10.1.0'
       }),
       tarball.linuxFetcher,
-      expect.objectContaining({ restore: expect.any(Function) })
+      expect.objectContaining({ restore: expect.any(Function) }),
+      undefined
     )
     expect(core.warning).not.toHaveBeenCalled()
   })
@@ -133,7 +143,7 @@ describe('installLinuxTarball', () => {
     getuid.mockReturnValue(1001)
     await expect(tarball.installLinuxTarball(inputs)).resolves.toEqual({
       root: '/opt/hostedtoolcache/rocm/core-10.1',
-      cacheHit: false
+      source: 'download'
     })
   })
 
@@ -155,10 +165,10 @@ describe('installLinuxTarball', () => {
 
   it('reports a cache hit from installTarball', async () => {
     getuid.mockReturnValue(0)
-    installTarball.mockResolvedValueOnce(true)
+    installTarball.mockResolvedValueOnce('cache')
     await expect(tarball.installLinuxTarball(inputs)).resolves.toEqual({
       root: '/opt/rocm/core-10.1',
-      cacheHit: true
+      source: 'cache'
     })
   })
 
@@ -168,7 +178,8 @@ describe('installLinuxTarball', () => {
     expect(installTarball).toHaveBeenCalledWith(
       expect.anything(),
       tarball.linuxFetcher,
-      expect.objectContaining({ enabled: false })
+      expect.objectContaining({ enabled: false }),
+      undefined
     )
   })
 

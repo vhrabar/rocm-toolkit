@@ -1,7 +1,13 @@
 import { jest } from '@jest/globals'
 import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
-const core = { startGroup: jest.fn(), endGroup: jest.fn(), info: jest.fn() }
+const core = {
+  debug: jest.fn(),
+  isDebug: jest.fn(() => false),
+  startGroup: jest.fn(),
+  endGroup: jest.fn(),
+  info: jest.fn()
+}
 const execMock = {
   exec: jest.fn<(cmd: string, args?: string[]) => Promise<number>>(),
   getExecOutput:
@@ -195,7 +201,7 @@ describe('installMultiArch with dnf', () => {
   it('runs the whole flow as root, with RPM package names', async () => {
     notInstalled = ['gnupg2'] // as on almalinux:10
     const result = await installMultiArch(inputs, 'rhel10', dnf)
-    expect(result).toEqual({ root: '/opt/rocm/core-10.1', cacheHit: false })
+    expect(result).toEqual({ root: '/opt/rocm/core-10.1', source: 'download' })
     expect(calls()).toEqual([
       [...DNF_INSTALL, 'gnupg2'],
       [
@@ -250,7 +256,7 @@ describe('installMultiArch with dnf', () => {
     })
     await expect(installMultiArch(inputs, 'rhel10', dnf)).resolves.toEqual({
       root: '/opt/rocm/core-10.1',
-      cacheHit: true
+      source: 'reused'
     })
     expect(execMock.exec).not.toHaveBeenCalled()
     expect(execMock.getExecOutput).toHaveBeenCalledWith(
@@ -280,7 +286,7 @@ describe('installMultiArch with dnf', () => {
       return { exitCode: 0, stdout: args.includes('--qf') ? '10.1.0\n' : '' }
     })
     const result = await installMultiArch(inputs, 'rhel10', dnf)
-    expect(result.cacheHit).toBe(false)
+    expect(result.source).toBe('download')
     expect(calls()).toContainEqual([
       'dnf',
       '-y',

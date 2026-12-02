@@ -1,5 +1,10 @@
 import { packageKey } from '../src/cache.js'
-import { describePlan, failureMessage } from '../src/context.js'
+import {
+  LOG_TAIL_LINES,
+  MAX_LINE,
+  describePlan,
+  failureMessage
+} from '../src/context.js'
 import type { Plan } from '../src/main.js'
 
 const inputs = {
@@ -169,5 +174,72 @@ describe('failureMessage', () => {
         `Cache:    ${packageKey('ubuntu2404', 'apt', '10.1.0', ['amdrocm-core-dev10.1-gfx1200'])}`
       ].join('\n')
     )
+  })
+
+  const context = describePlan(multiarch)
+
+  it('adds the install log and system log tails after the context', () => {
+    expect(
+      failureMessage(new Error('apt-get install x failed'), multiarch, {
+        logTail: ['[command]sudo apt-get install x', 'E: broken'],
+        logFile: '/runner/_temp/setup-rocm-log.txt',
+        systemLogs: [{ path: '/var/log/apt/term.log', lines: ['dpkg: error'] }]
+      })
+    ).toBe(
+      [
+        'apt-get install x failed',
+        '',
+        'Install context:',
+        ...context,
+        '',
+        'Last 2 lines of the install log (full log: /runner/_temp/setup-rocm-log.txt, output log-file):',
+        '[command]sudo apt-get install x',
+        'E: broken',
+        '',
+        'Last line added to /var/log/apt/term.log:',
+        'dpkg: error'
+      ].join('\n')
+    )
+  })
+
+  it('leaves out empty blocks and the path of a log that was not written', () => {
+    const message = failureMessage(new Error('boom'), multiarch, {
+      logTail: ['only line'],
+      systemLogs: [{ path: '/var/log/dnf.log', lines: [] }]
+    })
+    expect(message).toMatch(/\n\nLast line of the install log:\nonly line$/)
+    expect(message).not.toMatch(/dnf\.log/)
+    expect(
+      failureMessage(new Error('boom'), multiarch, {
+        logTail: [],
+        systemLogs: []
+      })
+    ).toBe(failureMessage(new Error('boom'), multiarch))
+  })
+
+  it(`keeps the last ${LOG_TAIL_LINES} log lines`, () => {
+    const logTail = Array.from({ length: 100 }, (_, i) => `line ${i}`)
+    const message = failureMessage(new Error('boom'), multiarch, {
+      logTail,
+      systemLogs: []
+    })
+    expect(message).toMatch(`Last ${LOG_TAIL_LINES} lines of the install log`)
+    expect(message).toMatch(/\nline 40\n/)
+    expect(message).not.toMatch(/\nline 39\n/)
+    expect(message).toMatch(/\nline 99$/)
+  })
+
+  it('stays well under the annotation size whatever the output', () => {
+    const long = 'x'.repeat(10_000)
+    const message = failureMessage(new Error('boom'), multiarch, {
+      logTail: Array.from({ length: 500 }, () => long),
+      logFile: '/tmp/log',
+      systemLogs: [
+        { path: '/var/log/apt/term.log', lines: Array(40).fill(long) },
+        { path: '/var/log/dnf.log', lines: Array(40).fill(long) }
+      ]
+    })
+    expect(message.length).toBeLessThan(48 * 1024)
+    expect(message).toContain(`${'x'.repeat(MAX_LINE)}…\n`)
   })
 })

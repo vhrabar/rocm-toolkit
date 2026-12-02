@@ -48,12 +48,22 @@ export function packageKey(
   return `${keyPrefix()}-${distro}-${pm}-${version}-${hash}`
 }
 
+/**
+ * Where an install got ROCm from: downloaded from AMD, restored from the
+ * Actions cache, or already on the runner (self-hosted reuse).
+ */
+export type InstallSource = 'download' | 'cache' | 'reused'
+
 /** What every install flow returns. */
 export interface InstallResult {
   /** The ROCm root. */
   root: string
-  /** True if ROCm came from the Actions cache or an existing install. */
-  cacheHit: boolean
+  source: InstallSource
+}
+
+/** The `cache-hit` output: true unless ROCm was downloaded. */
+export function isCacheHit(source: InstallSource): boolean {
+  return source !== 'download'
 }
 
 /**

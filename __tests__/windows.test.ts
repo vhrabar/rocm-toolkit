@@ -5,6 +5,8 @@ import { actionsCacheModule, fakeCache } from './helpers/fake-cache.js'
 import { fakeFetcher } from './helpers/fake-fetcher.js'
 
 const core = {
+  debug: jest.fn(),
+  isDebug: jest.fn(() => false),
   startGroup: jest.fn(),
   endGroup: jest.fn(),
   info: jest.fn(),
@@ -106,7 +108,7 @@ describe('installWindows', () => {
       return { stdin, done: new Promise<void>((r) => stdin.on('end', r)) }
     })
     const result = await windows.installWindows(inputs, fetcher)
-    expect(result).toEqual({ root: PREFIX, cacheHit: false })
+    expect(result).toEqual({ root: PREFIX, source: 'download' })
     expect(calls.url).toBe(
       'https://stable.repo.amd.com/rocm/core/tarball/' +
         'therock-dist-windows-gfx120X-all-10.1.0.tar.gz'
@@ -125,7 +127,7 @@ describe('installWindows', () => {
     const { fetcher } = fakeFetcher({})
     expect(await windows.installWindows(inputs, fetcher)).toEqual({
       root: PREFIX,
-      cacheHit: true
+      source: 'reused'
     })
     expect(fetcher.get).not.toHaveBeenCalled()
     expect(fsMock.rmSync).not.toHaveBeenCalled()
@@ -141,6 +143,12 @@ describe('installWindows', () => {
       return { stdin, done: new Promise<void>((r) => stdin.on('end', r)) }
     })
     await windows.installWindows(inputs, fetcher)
+    expect(core.debug).toHaveBeenCalledWith(
+      'Tarball family for gfx gfx1200: gfx120X-all'
+    )
+    expect(core.debug).toHaveBeenCalledWith(
+      `Not reusing: ${PREFIX}\\.setup-rocm has "gfx110X-all 10.1.0", need "gfx120X-all 10.1.0"`
+    )
     expect(fsMock.rmSync).toHaveBeenCalledWith(PREFIX, {
       recursive: true,
       force: true
@@ -163,7 +171,7 @@ describe('installWindows', () => {
     fsMock.createReadStream.mockReturnValueOnce(Readable.from(['cached']))
     await expect(
       windows.installWindows(inputs, fetcher, cache)
-    ).resolves.toEqual({ root: PREFIX, cacheHit: true })
+    ).resolves.toEqual({ root: PREFIX, source: 'cache' })
     expect(cache.restore).toHaveBeenCalledWith(
       ['D:\\a\\_temp\\therock-dist-windows-gfx120X-all-10.1.0.tar.gz'],
       'setup-rocm-v1-windows-gfx120X-all-10.1.0'
@@ -216,7 +224,7 @@ describe('defaultFetcher.spawnTar', () => {
     expect(spawnMock).toHaveBeenCalledWith(
       'C:\\Windows\\System32\\tar.exe',
       ['-xzf', '-', '-C', 'C:\\dest'],
-      expect.objectContaining({ stdio: ['pipe', 'inherit', 'inherit'] })
+      expect.objectContaining({ stdio: ['pipe', 'inherit', 'pipe'] })
     )
   })
 

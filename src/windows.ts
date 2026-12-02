@@ -7,6 +7,7 @@ import {
   type InstallResult
 } from './cache.js'
 import type { Inputs } from './inputs.js'
+import { debug, type InstallLog } from './log.js'
 import {
   TARBALL_BASE,
   httpGet,
@@ -40,13 +41,13 @@ export function windowsPrefix(version: string, drive = 'C:'): string {
 
 export const defaultFetcher: Fetcher = {
   get: httpGet,
-  spawnTar(args) {
+  spawnTar(args, log) {
     const tar = path.win32.join(
       process.env['SystemRoot'] ?? 'C:\\Windows',
       'System32',
       'tar.exe'
     )
-    return spawnTar(tar, args)
+    return spawnTar(tar, args, log)
   }
 }
 
@@ -54,9 +55,14 @@ export const defaultFetcher: Fetcher = {
 export async function installWindows(
   inputs: Inputs,
   fetcher: Fetcher = defaultFetcher,
-  cache: Cache = cacheFor(inputs)
+  cache: Cache = cacheFor(inputs),
+  log?: InstallLog
 ): Promise<InstallResult> {
   const family = windowsFamily(inputs.gfx)
+  debug(
+    `Tarball family for gfx ${inputs.gfx.join(',') || 'all'}: ${family}`,
+    log
+  )
   const prefix = windowsPrefix(inputs.version, process.env['SystemDrive'])
   const hipcc = path.win32.join(prefix, 'bin', 'hipcc.exe')
   const stamp = `${family} ${inputs.version}`
@@ -68,7 +74,7 @@ export async function installWindows(
     )
   }
 
-  const cacheHit = await installTarball(
+  const source = await installTarball(
     {
       url: tarballUrl(inputs.version, family),
       prefix,
@@ -78,7 +84,8 @@ export async function installWindows(
       join: path.win32.join
     },
     fetcher,
-    cache
+    cache,
+    log
   )
-  return { root: prefix, cacheHit }
+  return { root: prefix, source }
 }

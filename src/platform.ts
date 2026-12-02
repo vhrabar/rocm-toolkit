@@ -1,3 +1,5 @@
+import * as core from '@actions/core'
+
 export type Os = 'linux' | 'windows'
 
 export type PackageManagerKind = 'apt' | 'dnf' | 'zypper'
@@ -96,11 +98,14 @@ export function parseOsRelease(text: string): OsRelease {
   }
 }
 
-function findFamily(release: OsRelease): Family | undefined {
-  return (
-    FAMILIES.find((f) => f.ids.includes(release.id)) ??
-    FAMILIES.find((f) => f.like && release.idLike.includes(f.like))
-  )
+function findFamily(
+  release: OsRelease
+): { family: Family; by: string } | undefined {
+  const byId = FAMILIES.find((f) => f.ids.includes(release.id))
+  if (byId) return { family: byId, by: `ID=${release.id}` }
+  const byLike = FAMILIES.find((f) => f.like && release.idLike.includes(f.like))
+  if (byLike) return { family: byLike, by: `ID_LIKE contains ${byLike.like}` }
+  return undefined
 }
 
 function supportedList(): string {
@@ -113,21 +118,35 @@ function supportedList(): string {
 
 /** Map os-release data to the AMD repo directory and its package manager. */
 export function resolveDistro(release: OsRelease): LinuxDistro {
-  const family = findFamily(release)
+  core.debug(
+    `os-release: ID=${release.id} ID_LIKE=${release.idLike.join(' ')} ` +
+      `VERSION_ID=${release.versionId}`
+  )
+  const match = findFamily(release)
+  const family = match?.family
   const version =
     family?.match === 'major'
       ? (release.versionId.split('.')[0] ?? '')
       : release.versionId
   if (!family || !family.versions.includes(version)) {
+    core.debug(
+      match
+        ? `Matched the ${match.family.repo} family (${match.by}), but AMD ` +
+            `has no repo for version ${version || '(none)'}: ` +
+            `${match.family.versions.join(', ')}`
+        : 'No AMD package repo family matches ID or ID_LIKE'
+    )
     const name = `${release.id} ${release.versionId}`.trim() || 'unknown'
     throw new Error(
       `Unsupported distribution "${name}". Supported: ${supportedList()}.`
     )
   }
-  return {
-    distro: `${family.repo}${version.replace('.', '')}`,
-    packageManager: family.packageManager
-  }
+  const distro = `${family.repo}${version.replace('.', '')}`
+  core.debug(
+    `Matched the ${family.repo} family (${match.by}), version ${version}: ` +
+      `AMD repo ${distro}, ${family.packageManager}`
+  )
+  return { distro, packageManager: family.packageManager }
 }
 
 export function osFromNodePlatform(nodePlatform: string): Os {
@@ -149,6 +168,7 @@ export function detectPlatform(
     return { os, arch, ...resolveDistro(parseOsRelease(readOsRelease())) }
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
+    core.debug('No AMD package repo for this distro: the tarball flow applies')
     return { os, arch, distro: '', noPackageRepo: reason }
   }
 }
