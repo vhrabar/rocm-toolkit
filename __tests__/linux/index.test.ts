@@ -2,6 +2,7 @@ import { jest } from '@jest/globals'
 import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = {
+  debug: jest.fn(),
   isDebug: jest.fn(() => false),
   startGroup: jest.fn(),
   endGroup: jest.fn(),
@@ -538,6 +539,16 @@ describe('installMultiArch', () => {
       const result = await installMultiArch(inputs, 'ubuntu2404', apt)
       expect(result.source).toBe('download')
       expect(execMock.exec).toHaveBeenCalled()
+    })
+
+    it('logs why it does not reuse an install', async () => {
+      installed['amdrocm-core-dev10.1-gfx1200'] = '10.1.1-1'
+      const log = new InstallLog()
+      await installMultiArch(inputs, 'ubuntu2404', apt, fakeCache(), log)
+      const reason =
+        'Not reusing: amdrocm-core-dev10.1-gfx1200 is at 10.1.1, need 10.1.0'
+      expect(core.debug).toHaveBeenCalledWith(reason)
+      expect(log.tail()).toContain(`[debug] ${reason}`)
     })
 
     it('installs when a requested package is missing', async () => {

@@ -4,6 +4,7 @@ import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 import { fakeFetcher } from '../helpers/fake-fetcher.js'
 
 const core = {
+  debug: jest.fn(),
   isDebug: jest.fn(() => false),
   startGroup: jest.fn(),
   endGroup: jest.fn(),
@@ -109,6 +110,7 @@ describe('installTarball', () => {
       `Download and extract ${target.url}`
     )
     expect(log.tail()).toEqual([
+      `[debug] Not reusing: ${PREFIX}/bin/hipcc does not exist`,
       expect.stringMatching(
         /^==== Download and extract https:\/\/example\.test\/.*\.tar\.gz \(/
       )

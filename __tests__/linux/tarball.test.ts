@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events'
 import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = {
+  debug: jest.fn(),
   isDebug: jest.fn(() => false),
   warning: jest.fn(),
   info: jest.fn()

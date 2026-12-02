@@ -2,7 +2,7 @@ import * as core from '@actions/core'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import { noCache, type Cache, type InstallSource } from '../cache.js'
-import { startGroup, type InstallLog } from '../log.js'
+import { debug, startGroup, type InstallLog } from '../log.js'
 import {
   MARKER_FILE,
   downloadAndExtract,
@@ -73,6 +73,29 @@ async function extractCached(
   }
 }
 
+/** Whether `prefix` already holds `stamp`; says why not in the debug log. */
+function isUpToDate(
+  hipcc: string,
+  marker: string,
+  stamp: string,
+  log?: InstallLog
+): boolean {
+  if (!fs.existsSync(hipcc)) {
+    debug(`Not reusing: ${hipcc} does not exist`, log)
+    return false
+  }
+  if (!fs.existsSync(marker)) {
+    debug(`Not reusing: no ${marker} from an earlier run`, log)
+    return false
+  }
+  const found = fs.readFileSync(marker, 'utf8').trim()
+  if (found !== stamp) {
+    debug(`Not reusing: ${marker} has "${found}", need "${stamp}"`, log)
+    return false
+  }
+  return true
+}
+
 /**
  * Install a ROCm tarball into `prefix`, idempotently: an install with the
  * same stamp is kept, anything else in `prefix` is replaced. The tarball
@@ -88,11 +111,7 @@ export async function installTarball(
   const { url, prefix, hipcc, stamp, cacheKey } = target
   const marker = target.join(prefix, MARKER_FILE)
 
-  const upToDate =
-    fs.existsSync(hipcc) &&
-    fs.existsSync(marker) &&
-    fs.readFileSync(marker, 'utf8').trim() === stamp
-  if (upToDate) {
+  if (isUpToDate(hipcc, marker, stamp, log)) {
     core.info(`ROCm ${stamp} is already installed in ${prefix}`)
     log?.line(`ROCm ${stamp} is already installed in ${prefix}`)
     return 'reused'

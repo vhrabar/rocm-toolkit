@@ -10,7 +10,7 @@ import {
   type InstallResult
 } from '../cache.js'
 import type { Component, Inputs } from '../inputs.js'
-import { startGroup, type InstallLog } from '../log.js'
+import { debug, startGroup, type InstallLog } from '../log.js'
 import { parseVersion } from '../versions.js'
 import { APT_GET, debVersions, ensurePackages, keepDebsIn } from './apt.js'
 import { withDownloadDir } from './downloads.js'
@@ -88,9 +88,21 @@ export function legacyPackages(components: readonly Component[]): string[] {
   ]
 }
 
-async function allInstalled(packages: readonly string[]): Promise<boolean> {
+/** Whether `prefix` has hipcc and every package is installed; says why not. */
+async function isReusable(
+  prefix: string,
+  packages: readonly string[],
+  log?: InstallLog
+): Promise<boolean> {
+  if (!hasHipcc(prefix)) {
+    debug(`Not reusing: no hipcc in ${prefix}`, log)
+    return false
+  }
   for (const pkg of packages) {
-    if ((await debVersions(pkg)).length === 0) return false
+    if ((await debVersions(pkg)).length === 0) {
+      debug(`Not reusing: ${pkg} is not installed`, log)
+      return false
+    }
   }
   return true
 }
@@ -114,7 +126,7 @@ export async function installLegacy(
   // enough: their own versions follow a different scheme (7.2.4.70204).
   const packages = legacyPackages(inputs.components)
   const prefix = legacyPrefix(inputs.version)
-  if (hasHipcc(prefix) && (await allInstalled(packages))) {
+  if (await isReusable(prefix, packages, log)) {
     core.info(
       `ROCm ${inputs.version} is already installed in ${prefix} ` +
         `(${packages.join(' ')}); nothing to do.`

@@ -7,7 +7,7 @@ import {
   type InstallResult
 } from './cache.js'
 import type { Inputs } from './inputs.js'
-import type { InstallLog } from './log.js'
+import { debug, type InstallLog } from './log.js'
 import {
   TARBALL_BASE,
   httpGet,
@@ -59,6 +59,10 @@ export async function installWindows(
   log?: InstallLog
 ): Promise<InstallResult> {
   const family = windowsFamily(inputs.gfx)
+  debug(
+    `Tarball family for gfx ${inputs.gfx.join(',') || 'all'}: ${family}`,
+    log
+  )
   const prefix = windowsPrefix(inputs.version, process.env['SystemDrive'])
   const hipcc = path.win32.join(prefix, 'bin', 'hipcc.exe')
   const stamp = `${family} ${inputs.version}`

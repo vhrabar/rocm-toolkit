@@ -147,3 +147,12 @@ export function startGroup(title: string, log?: InstallLog): void {
   core.startGroup(title)
   log?.section(title)
 }
+
+/**
+ * Explain a decision: in the step log with step debug logging on, and
+ * always in the install log.
+ */
+export function debug(message: string, log?: InstallLog): void {
+  core.debug(message)
+  log?.line(`[debug] ${message}`)
+}

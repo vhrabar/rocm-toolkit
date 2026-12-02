@@ -16,7 +16,7 @@ import { installMultiArch } from './linux/index.js'
 import { packageManagerFor } from './linux/managers.js'
 import { installLinuxTarball } from './linux/tarball.js'
 import { installWindows } from './windows.js'
-import { InstallLog, logPath } from './log.js'
+import { InstallLog, debug, logPath } from './log.js'
 import { prefixSize, writeSummary } from './summary.js'
 import { detectPlatform, type Os, type Platform } from './platform.js'
 import { parseVersion, selectScheme, type Scheme } from './versions.js'
@@ -47,6 +47,11 @@ export function makePlan(
 ): Plan {
   const inputs = parseInputs(raw)
   const scheme = selectScheme(parseVersion(inputs.version))
+  core.debug(
+    scheme === 'multiarch'
+      ? `ROCm ${inputs.version} is 10.x or newer: multi-arch packages or tarball`
+      : `ROCm ${inputs.version} is 7.2.x or older: AMD's legacy Ubuntu repos`
+  )
   const platform = detect()
   // AMD publishes Linux ROCm for x86_64 only: amd64-only apt repos, x86_64/
   // RPM repos, x86-64 tarballs (docs/RESEARCH.md). Check before the distro,
@@ -119,7 +124,14 @@ async function install(
 ): Promise<{ result: InstallResult; os: Os }> {
   const { inputs, platform, scheme } = plan
   const cache = cacheFor(inputs)
+  debug(
+    cache.enabled
+      ? 'Actions cache: enabled'
+      : `Actions cache: off (${inputs.useCache ? 'not available on this runner' : 'use-cache: false'})`,
+    log
+  )
   if (platform.os === 'linux' && platform.noPackageRepo) {
+    debug('Flow: Linux tarball (no AMD package repo for this distro)', log)
     core.warning(
       `${platform.noPackageRepo} Installing the ROCm tarball instead.`
     )
@@ -131,12 +143,17 @@ async function install(
   if (platform.os === 'linux' && scheme === 'multiarch') {
     const pm = packageManagerFor(platform.packageManager)
     if (!pm) throw new Error('No package manager for this distro.') // makePlan checked
+    debug(
+      `Flow: multi-arch packages from ${platform.distro} via ${pm.kind}`,
+      log
+    )
     return {
       result: await installMultiArch(inputs, platform.distro, pm, cache, log),
       os: 'linux'
     }
   }
   if (platform.os === 'linux' && scheme === 'legacy') {
+    debug(`Flow: legacy amdgpu-install packages for ${platform.distro}`, log)
     return {
       result: await installLegacy(inputs, platform.distro, cache, log),
       os: 'linux'
@@ -149,6 +166,7 @@ async function install(
           `this action. Windows supports ROCm 10.x only.`
       )
     }
+    debug('Flow: Windows tarball', log)
     return {
       result: await installWindows(inputs, undefined, cache, log),
       os: 'windows'

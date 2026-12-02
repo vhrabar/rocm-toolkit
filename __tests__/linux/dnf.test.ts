@@ -2,6 +2,7 @@ import { jest } from '@jest/globals'
 import { actionsCacheModule, fakeCache } from '../helpers/fake-cache.js'
 
 const core = {
+  debug: jest.fn(),
   isDebug: jest.fn(() => false),
   startGroup: jest.fn(),
   endGroup: jest.fn(),

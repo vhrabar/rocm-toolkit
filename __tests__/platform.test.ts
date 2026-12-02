@@ -1,13 +1,13 @@
 import { jest } from '@jest/globals'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import {
-  type OsRelease,
-  detectPlatform,
-  osFromNodePlatform,
-  parseOsRelease,
-  resolveDistro
-} from '../src/platform.js'
+
+const core = { debug: jest.fn() }
+jest.unstable_mockModule('@actions/core', () => core)
+
+const { detectPlatform, osFromNodePlatform, parseOsRelease, resolveDistro } =
+  await import('../src/platform.js')
+type OsRelease = import('../src/platform.js').OsRelease
 
 /** /etc/os-release copied from the container images named in each file. */
 const FIXTURES = path.join(process.cwd(), '__tests__/fixtures/os-release')
@@ -214,5 +214,48 @@ describe('detectPlatform', () => {
 
   it('rejects macOS', () => {
     expect(() => osFromNodePlatform('darwin')).toThrow(/Unsupported operating/)
+  })
+})
+
+describe('detection debug lines', () => {
+  const lines = (): string[] => core.debug.mock.calls.map(([m]) => m as string)
+
+  it('names the os-release fields and an ID match', () => {
+    resolveDistro(parseOsRelease(fixture('ubuntu-24.04')))
+    expect(lines()).toEqual([
+      'os-release: ID=ubuntu ID_LIKE=debian VERSION_ID=24.04',
+      'Matched the ubuntu family (ID=ubuntu), version 24.04: AMD repo ubuntu2404, apt'
+    ])
+  })
+
+  it('says when ID_LIKE matched', () => {
+    resolveDistro({
+      id: 'mydistro',
+      idLike: ['rhel', 'fedora'],
+      versionId: '9.4'
+    })
+    expect(lines().at(-1)).toBe(
+      'Matched the rhel family (ID_LIKE contains rhel), version 9: AMD repo rhel9, dnf'
+    )
+  })
+
+  it('says why a matched family has no repo, and that the tarball applies', () => {
+    detectPlatform(
+      'linux',
+      'x64',
+      () => 'ID=ubuntu\nID_LIKE=debian\nVERSION_ID="20.04"\n'
+    )
+    expect(lines()).toEqual([
+      'os-release: ID=ubuntu ID_LIKE=debian VERSION_ID=20.04',
+      'Matched the ubuntu family (ID=ubuntu), but AMD has no repo for version 20.04: 22.04, 24.04, 26.04',
+      'No AMD package repo for this distro: the tarball flow applies'
+    ])
+  })
+
+  it('says when nothing matched', () => {
+    detectPlatform('linux', 'x64', () => 'ID=arch\n')
+    expect(lines()).toContain(
+      'No AMD package repo family matches ID or ID_LIKE'
+    )
   })
 })

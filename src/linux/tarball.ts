@@ -8,7 +8,7 @@ import {
   type InstallResult
 } from '../cache.js'
 import type { Inputs } from '../inputs.js'
-import type { InstallLog } from '../log.js'
+import { debug, type InstallLog } from '../log.js'
 import {
   TARBALL_BASE,
   httpGet,
@@ -91,6 +91,10 @@ export async function installLinuxTarball(
   log?: InstallLog
 ): Promise<InstallResult> {
   const family = linuxFamily(inputs.gfx)
+  debug(
+    `Tarball family for gfx ${inputs.gfx.join(',') || 'all'}: ${family}`,
+    log
+  )
   const prefix = tarballPrefix(
     inputs.version,
     process.getuid?.() === 0,

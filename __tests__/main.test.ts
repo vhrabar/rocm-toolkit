@@ -6,6 +6,7 @@ import type { InstallResult } from '../src/cache.js'
 import type { Platform } from '../src/platform.js'
 
 const core = {
+  debug: jest.fn(),
   isDebug: jest.fn(() => false),
   getInput: jest.fn<(name: string) => string>(),
   info: jest.fn(),
@@ -86,6 +87,14 @@ describe('makePlan', () => {
     expect(makePlan(raw, () => linux).scheme).toBe('multiarch')
   })
 
+  it.each([
+    ['10.1.0', 'ROCm 10.1.0 is 10.x or newer: multi-arch packages or tarball'],
+    ['7.2.4', "ROCm 7.2.4 is 7.2.x or older: AMD's legacy Ubuntu repos"]
+  ])('explains the scheme for %s in the debug log', (version, line) => {
+    makePlan({ ...raw, version }, () => linux)
+    expect(core.debug).toHaveBeenCalledWith(line)
+  })
+
   it('selects legacy for 7.0.1', () => {
     expect(makePlan({ ...raw, version: '7.0.1' }, () => linux).scheme).toBe(
       'legacy'
@@ -135,7 +144,7 @@ describe('run', () => {
     expect(core.setFailed).not.toHaveBeenCalled()
     expect(core.setOutput).toHaveBeenCalledWith('log-file', logFile())
     expect(fs.readFileSync(logFile(), 'utf8')).toMatch(
-      /^==== Plan \([^)]+\) ====\nROCm: {5}10\.1\.0 \(multiarch flow\)\n$/
+      /^==== Plan \([^)]+\) ====\nROCm: {5}10\.1\.0 \(multiarch flow\)\n\[debug\] Actions cache: off \(use-cache: false\)\n\[debug\] Flow: multi-arch packages from ubuntu2404 via apt\n$/
     )
   })
 
@@ -283,6 +292,8 @@ describe('run', () => {
       expect.anything(),
       {
         logTail: [
+          '[debug] Actions cache: off (use-cache: false)',
+          '[debug] Flow: multi-arch packages from ubuntu2404 via apt',
           '[command]sudo apt-get install foo',
           'E: Unable to locate package foo'
         ],

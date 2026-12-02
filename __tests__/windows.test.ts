@@ -5,6 +5,7 @@ import { actionsCacheModule, fakeCache } from './helpers/fake-cache.js'
 import { fakeFetcher } from './helpers/fake-fetcher.js'
 
 const core = {
+  debug: jest.fn(),
   isDebug: jest.fn(() => false),
   startGroup: jest.fn(),
   endGroup: jest.fn(),
@@ -142,6 +143,12 @@ describe('installWindows', () => {
       return { stdin, done: new Promise<void>((r) => stdin.on('end', r)) }
     })
     await windows.installWindows(inputs, fetcher)
+    expect(core.debug).toHaveBeenCalledWith(
+      'Tarball family for gfx gfx1200: gfx120X-all'
+    )
+    expect(core.debug).toHaveBeenCalledWith(
+      `Not reusing: ${PREFIX}\\.setup-rocm has "gfx110X-all 10.1.0", need "gfx120X-all 10.1.0"`
+    )
     expect(fsMock.rmSync).toHaveBeenCalledWith(PREFIX, {
       recursive: true,
       force: true
