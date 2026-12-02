@@ -126,7 +126,7 @@ interface ArchiveCopy {
   /** Close the file; true if it holds the whole download. */
   finish(): Promise<boolean>
   /** Drop the file after the download or tar failed. */
-  discard(): void
+  discard(): Promise<void>
 }
 
 /**
@@ -146,8 +146,17 @@ function copyToFile(file: string): ArchiveCopy {
     error = e
   }
 
-  const remove = (): void => {
-    out?.destroy()
+  /**
+   * createWriteStream opens the file asynchronously, and destroy() does not
+   * cancel a pending open: removing the file before 'close' lets the open
+   * create it again afterwards. So wait for 'close', then remove.
+   */
+  const remove = async (): Promise<void> => {
+    if (out && !out.closed) {
+      const closed = once(out, 'close').catch(() => {})
+      out.destroy()
+      await closed
+    }
     try {
       fs.rmSync(file, { force: true })
     } catch {
@@ -176,7 +185,7 @@ function copyToFile(file: string): ArchiveCopy {
       core.warning(
         `Could not keep a copy of the download for the cache: ${reason}`
       )
-      remove()
+      await remove()
       return false
     },
 
@@ -221,7 +230,7 @@ export async function downloadAndExtract(
       tar.done
     ])
   } catch (error) {
-    copy.discard()
+    await copy.discard()
     throw error
   } finally {
     logged()

@@ -85927,8 +85927,17 @@ function copyToFile(file) {
     catch (e) {
         error = e;
     }
-    const remove = () => {
-        out?.destroy();
+    /**
+     * createWriteStream opens the file asynchronously, and destroy() does not
+     * cancel a pending open: removing the file before 'close' lets the open
+     * create it again afterwards. So wait for 'close', then remove.
+     */
+    const remove = async () => {
+        if (out && !out.closed) {
+            const closed = once$1(out, 'close').catch(() => { });
+            out.destroy();
+            await closed;
+        }
         try {
             fs$1.rmSync(file, { force: true });
         }
@@ -85955,7 +85964,7 @@ function copyToFile(file) {
                 return true;
             const reason = error instanceof Error ? error.message : String(error);
             warning(`Could not keep a copy of the download for the cache: ${reason}`);
-            remove();
+            await remove();
             return false;
         },
         discard: remove
@@ -85990,7 +85999,7 @@ async function downloadAndExtract(url, dest, fetcher, archive, log) {
         ]);
     }
     catch (error) {
-        copy.discard();
+        await copy.discard();
         throw error;
     }
     finally {
