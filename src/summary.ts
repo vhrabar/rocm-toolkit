@@ -41,9 +41,17 @@ export function planRow(line: string): [string, string] {
   return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()]
 }
 
-/** A table cell: pipes escaped, newlines flattened. */
+/**
+ * A table cell: backslashes, then pipes escaped, newlines flattened.
+ * Backslashes first, or `a\|b` would become `a\\|b`, whose pipe ends the
+ * cell. A doubled backslash renders as one, so Windows paths still show
+ * as written.
+ */
 function cell(text: string): string {
-  return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, ' ')
 }
 
 function code(text: string): string {

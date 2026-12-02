@@ -87082,9 +87082,17 @@ function planRow(line) {
         return ['', line.trim()];
     return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
 }
-/** A table cell: pipes escaped, newlines flattened. */
+/**
+ * A table cell: backslashes, then pipes escaped, newlines flattened.
+ * Backslashes first, or `a\|b` would become `a\\|b`, whose pipe ends the
+ * cell. A doubled backslash renders as one, so Windows paths still show
+ * as written.
+ */
 function cell(text) {
-    return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+    return text
+        .replace(/\\/g, '\\\\')
+        .replace(/\|/g, '\\|')
+        .replace(/\r?\n/g, ' ');
 }
 function code(text) {
     return `<code>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
