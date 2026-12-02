@@ -8,7 +8,7 @@ SLES and openSUSE Leap job containers, and on Windows runners.
 Pick a ROCm version and a GPU target, get `hipcc` on `PATH`, and the environment variables you need to build.
 
 ```yaml
-- uses: vhrabar/rocm-toolkit@v1.2.0
+- uses: vhrabar/rocm-toolkit@v1.2.1
   with:
     version: '10.2.0'
     gfx: gfx1200
@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: vhrabar/rocm-toolkit@v1.2.0
+      - uses: vhrabar/rocm-toolkit@v1.2.1
         with:
           version: '10.2.0'
           gfx: gfx1200
@@ -47,7 +47,7 @@ jobs:
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: vhrabar/rocm-toolkit@v1.2.0
+      - uses: vhrabar/rocm-toolkit@v1.2.1
         with:
           version: '10.2.0'
           gfx: gfx1200
@@ -67,7 +67,7 @@ jobs:
     container: debian:12
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: vhrabar/rocm-toolkit@v1.2.0
+      - uses: vhrabar/rocm-toolkit@v1.2.1
         with:
           version: '10.2.0'
           gfx: gfx1200
@@ -94,7 +94,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: vhrabar/rocm-toolkit@v1.2.0
+      - uses: vhrabar/rocm-toolkit@v1.2.1
         with:
           version: '10.2.0'
           gfx: gfx1200

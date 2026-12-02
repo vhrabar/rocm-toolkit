@@ -10,6 +10,8 @@ exported variable is a breaking change.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-02
+
 ### Added
 
 - **Install log and `log-file` output:** everything the step runs, with the
@@ -134,7 +136,8 @@ First release.
   (compile and link only; hosted runners have no GPU). A `Check dist` workflow
   keeps the committed `dist/` bundle current.
 
-[Unreleased]: https://github.com/vhrabar/rocm-toolkit/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/vhrabar/rocm-toolkit/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/vhrabar/rocm-toolkit/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/vhrabar/rocm-toolkit/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/vhrabar/rocm-toolkit/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/vhrabar/rocm-toolkit/releases/tag/v1.0.0

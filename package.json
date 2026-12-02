@@ -1,6 +1,6 @@
 {
   "name": "setup-rocm",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Unofficial GitHub Action that installs AMD ROCm / HIP SDK on Linux and Windows runners. Pick a version and GPU target, get hipcc on PATH.",
   "type": "module",
