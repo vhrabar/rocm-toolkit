@@ -114,7 +114,7 @@ Note that rocPRIM, hipCUB and rocThrust need C++17, which clang does not select 
 | [`gfx`](#gfx) | no | `all` | GPU target(s) to build for, e.g. `gfx1200` |
 | [`components`](#components) | no | `dev` | Linux package set; `dev` is enough to compile |
 | [`use-cache`](#use-cache) | no | `false` | keep the download in the Actions cache; measured slower on hosted runners |
-| `log-file-suffix` | no | `log.txt` | accepted, no effect yet |
+| [`log-file-suffix`](#log-file-suffix) | no | `log.txt` | name of the install log, `$RUNNER_TEMP/setup-rocm-<suffix>` |
 
 
 ### `version`
@@ -182,6 +182,10 @@ Run-to-run noise was about ±20 s. It may pay off where the link to AMD is slow 
 
 On a self-hosted runner an install that is already there, with the same version (and tarball family), is reused whatever `use-cache` says.
 
+### `log-file-suffix`
+
+The step writes everything it runs to an install log, `$RUNNER_TEMP/setup-rocm-<log-file-suffix>`, and returns its path as the [`log-file`](#outputs) output. Letters, digits, `.`, `_` and `-` only, up to 64 characters. Set it when one job runs the step more than once and you want to keep each log, e.g. `log-file-suffix: ${{ matrix.os }}.txt`. See [When the install fails](#when-the-install-fails).
+
 
 ## What the runner must provide
 
@@ -199,6 +203,7 @@ On a self-hosted runner an install that is already there, with the same version 
 | `ROCM_PATH` | Absolute path of the ROCm installation root. |
 | `version` | The ROCm version that was installed. |
 | `cache-hit` | `'true'` if nothing was downloaded from AMD: the packages or tarball came from the Actions cache ([`use-cache`](#use-cache)), or ROCm was already installed on the runner. Otherwise `'false'`. |
+| `log-file` | Absolute path of the install log (see [`log-file-suffix`](#log-file-suffix)). Also set when the install fails. Empty if the file could not be written. |
 
 ## What the step sets up
 
